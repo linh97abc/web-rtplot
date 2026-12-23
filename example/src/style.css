@@ -9,6 +9,8 @@ body {
   font: 13px/1.4 var(--font);
   background: #f4f5f7;
   color: #222;
+  /* WebKitGTK (Tauri on Linux) draws LCD-smoothed text too bold in scrolling areas such as the gallery list */
+  -webkit-font-smoothing: antialiased;
 }
 body.dark { background: #121215; color: #c8c8d0; }
 

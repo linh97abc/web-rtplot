@@ -115,6 +115,8 @@ export class Plot {
   private frameRequested = false
   private destroyed = false
   private resizeObs: ResizeObserver
+  /** Texts were laid out with the widths of the fallback font until now */
+  private onFontsLoaded = () => this.invalidate()
   /** Axes set by their view mode in the last frame */
   private followed: Axis[] = []
   /** Limits of the automatic axes in the last frame, before the rules */
@@ -155,6 +157,7 @@ export class Plot {
 
     this.resizeObs = new ResizeObserver(() => this.handleResize())
     this.resizeObs.observe(container)
+    document.fonts?.addEventListener('loadingdone', this.onFontsLoaded)
     this.handleResize()
   }
 
@@ -517,6 +520,7 @@ export class Plot {
   destroy() {
     this.destroyed = true
     this.resizeObs.disconnect()
+    document.fonts?.removeEventListener('loadingdone', this.onFontsLoaded)
     this.interaction.destroy()
     for (const p of [...this.series]) {
       p.onChange = null

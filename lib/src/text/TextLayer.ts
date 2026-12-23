@@ -1,5 +1,5 @@
 import type { Rect } from '../View.js'
-import type { HAlign, TextCommand, TextSurface, VAlign } from './text.js'
+import { fontSize, measureText, type HAlign, type TextCommand, type TextSurface, type VAlign } from './text.js'
 
 interface Slot {
   el: HTMLSpanElement
@@ -8,8 +8,24 @@ interface Slot {
   transform: string
 }
 
-const HX: Record<HAlign, string> = { left: '0', center: '-50%', right: '-100%' }
-const VY: Record<VAlign, string> = { top: '0', middle: '-50%', bottom: '-100%' }
+
+const FX: Record<HAlign, number> = { left: 0, center: 0.5, right: 1 }
+const FY: Record<VAlign, number> = { top: 0, middle: 0.5, bottom: 1 }
+
+/**
+ * Where the top left corner of the text box goes (before rotation), in device pixels. It is on a whole pixel unless
+ * the text is slanted: centered texts would otherwise often start at a fraction of a pixel, which looks blurred
+ * (above all in WebKitGTK).
+ */
+export function boxCorner(c: TextCommand, dpr: number): [number, number] {
+  const edge = 2 * (c.padding + c.borderWidth)
+  const lines = c.text.split('\n').length
+  const ox = -FX[c.h] * (measureText(c.text, c.font).width + edge) * dpr
+  const oy = -FY[c.v] * (lines * fontSize(c.font) * c.lineHeight + edge) * dpr
+  const a = (c.rotation * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a)
+  const x = c.x + ox * cos - oy * sin, y = c.y + ox * sin + oy * cos
+  return c.rotation % 90 === 0 ? [Math.round(x), Math.round(y)] : [x, y]
+}
 
 /** Spans that are reused between frames; only properties that changed are updated */
 class SpanPool {
@@ -22,6 +38,8 @@ class SpanPool {
     Object.assign(this.root.style, {
       position: 'absolute', left: '0', top: '0', width: '100%', height: '100%',
       pointerEvents: 'none', overflow: 'hidden', userSelect: 'none',
+      // WebKitGTK (Tauri on Linux) draws LCD-smoothed text much too bold on a transparent layer like this one
+      webkitFontSmoothing: 'antialiased',
     })
     parent.appendChild(this.root)
   }
@@ -30,7 +48,7 @@ class SpanPool {
     this.used = 0
   }
 
-  /** (x, y) in CSS pixels relative to this layer */
+  /** (x, y) = corner of the box in CSS pixels relative to this layer */
   put(c: TextCommand, x: number, y: number) {
     let s = this.slots[this.used]
     if (!s) {
@@ -59,7 +77,7 @@ class SpanPool {
       st.borderRadius = c.radius ? `${c.radius}px` : ''
       s.style = style
     }
-    const t = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)${c.rotation ? ` rotate(${c.rotation}deg)` : ''} translate(${HX[c.h]},${VY[c.v]})`
+    const t = `translate(${x.toFixed(3)}px,${y.toFixed(3)}px)${c.rotation ? ` rotate(${c.rotation}deg)` : ''}`
     if (s.transform !== t) {
       st.transform = t
       s.transform = t
@@ -109,7 +127,8 @@ export class TextLayer implements TextSurface {
   }
 
   text(c: TextCommand) {
-    const x = c.x / this.dpr, y = c.y / this.dpr
+    const [px, py] = boxCorner(c, this.dpr)
+    const x = px / this.dpr, y = py / this.dpr
     if (c.clip) this.clipped.put(c, x - this.cx, y - this.cy)
     else this.free.put(c, x, y)
   }

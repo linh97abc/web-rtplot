@@ -2,7 +2,7 @@
 name = "rtplot-demo"
 version = "0.1.0"
 description = "rtplot demo (Tauri)"
-license = ""
+license = "MIT"
 repository = ""
 edition = "2024"
 rust-version = "1.90"

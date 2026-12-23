@@ -64,7 +64,7 @@ khi streaming thì Firefox đang không đồng bộ vsync — không phải l�
 
 ## Chạy dưới dạng app desktop (Tauri)
 
-Nhánh `tauri` bọc demo thành app desktop bằng [Tauri 2](https://v2.tauri.app). Tab streaming có thêm
+Demo cũng chạy được dưới dạng app desktop nhờ [Tauri 2](https://v2.tauri.app). Tab streaming có thêm
 nguồn dữ liệu **Rust (Tauri)**: một luồng Rust (`src-tauri/src/lib.rs`) sinh 5 kênh tín hiệu và đẩy
 sang giao diện qua `tauri::ipc::Channel` dưới dạng byte `f32` thô (không qua JSON) — giống cách một app
 thu dữ liệu thật đọc thiết bị ở Rust rồi vẽ bằng rtplot.
@@ -82,3 +82,10 @@ npm run tauri build    # đóng gói bộ cài trong src-tauri/target/release/bu
 
 Webview của Tauri: Windows dùng WebView2 (Chromium), macOS dùng WKWebView (Safari), Linux dùng
 WebKitGTK — nên trên Linux hiệu năng/độ mượt có thể khác Chrome.
+
+## Giấy phép
+
+Mã nguồn phát hành theo giấy phép [MIT](LICENSE).
+
+Font [Inter](https://github.com/rsms/inter) đi kèm bản build của demo (qua `@fontsource-variable/inter`)
+dùng giấy phép riêng là SIL Open Font License 1.1.

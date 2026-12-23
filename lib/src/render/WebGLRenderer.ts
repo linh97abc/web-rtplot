@@ -4,7 +4,7 @@ const VS = `
 attribute vec2 a_pos;
 uniform vec2 u_res;
 void main() {
-  // device pixel (gốc trên-trái) → clip space
+  // device pixels (top-left origin) → clip space
   gl_Position = vec4(a_pos.x / u_res.x * 2.0 - 1.0, 1.0 - a_pos.y / u_res.y * 2.0, 0.0, 1.0);
 }`
 
@@ -16,9 +16,9 @@ void main() {
 }`
 
 /**
- * Backend WebGL: mọi hình được tách thành tam giác trên CPU rồi vẽ bằng 1 shader tô màu đặc.
- * Mỗi lệnh (lưới, 1 series...) là 1 lần drawArrays — vài chục lần mỗi khung hình.
- * Vẽ thẳng trên GPU nên không có bước upload bitmap của Canvas 2D (vốn chậm trên Firefox).
+ * WebGL backend: every shape is split into triangles on the CPU and drawn with 1 solid-color shader.
+ * Each command (grid, 1 series...) is 1 drawArrays call, a few dozen per frame.
+ * It draws directly on the GPU, so it avoids the bitmap upload step of Canvas 2D (which is slow on Firefox).
  */
 export class WebGLRenderer implements Renderer {
   readonly kind = 'webgl' as const
@@ -39,7 +39,7 @@ export class WebGLRenderer implements Renderer {
     this.lost = false
     this.restoreCallback?.()
   }
-  /** Plot gán để vẽ lại sau khi GPU khôi phục context */
+  /** Set by Plot to redraw after the GPU restores the context */
   restoreCallback: (() => void) | null = null
 
   constructor(canvas: HTMLCanvasElement) {
@@ -52,13 +52,13 @@ export class WebGLRenderer implements Renderer {
   private init() {
     const opts: WebGLContextAttributes = { antialias: true, alpha: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false }
     const gl = (this.canvas.getContext('webgl2', opts) ?? this.canvas.getContext('webgl', opts)) as WebGLRenderingContext | null
-    if (!gl) throw new Error('WebGL không khả dụng')
+    if (!gl) throw new Error('WebGL is not available')
     this.gl = gl
     const compile = (type: number, src: string) => {
       const sh = gl.createShader(type)!
       gl.shaderSource(sh, src)
       gl.compileShader(sh)
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('Lỗi shader: ' + gl.getShaderInfoLog(sh))
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('Shader compile error: ' + gl.getShaderInfoLog(sh))
       return sh
     }
     const prog = gl.createProgram()!
@@ -66,7 +66,7 @@ export class WebGLRenderer implements Renderer {
     gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS))
     gl.bindAttribLocation(prog, 0, 'a_pos')
     gl.linkProgram(prog)
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Lỗi link shader: ' + gl.getProgramInfoLog(prog))
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Shader link error: ' + gl.getProgramInfoLog(prog))
     this.prog = prog
     this.uRes = gl.getUniformLocation(prog, 'u_res')!
     this.uColor = gl.getUniformLocation(prog, 'u_color')!
@@ -96,7 +96,7 @@ export class WebGLRenderer implements Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT)
   }
 
-  /** Vẽ các tam giác đang có trong this.tri rồi xoá bộ đệm */
+  /** Draw the triangles currently in this.tri, then clear the buffer */
   private flush(color: string) {
     const n = this.tri.length / 2
     if (n === 0 || this.lost) {
@@ -120,7 +120,7 @@ export class WebGLRenderer implements Renderer {
     t.push4(x2, y2, x3, y3)
   }
 
-  /** Đoạn thẳng dày `w` thành 1 hình chữ nhật xoay; `ext` kéo dài 2 đầu (nối các đoạn liền nhau) */
+  /** Turn a line of thickness `w` into 1 rotated rectangle; `ext` extends both ends (to join adjacent segments) */
   private line(xa: number, ya: number, xb: number, yb: number, w: number, ext: number) {
     let dx = xb - xa, dy = yb - ya
     const len = Math.hypot(dx, dy)
@@ -152,7 +152,7 @@ export class WebGLRenderer implements Renderer {
   }
 
   polyline(d: Float32Array, count: number, color: string, width: number) {
-    const ext = width / 2 // đầu vuông → che khe hở ở chỗ gấp khúc
+    const ext = width / 2 // square caps → cover the gaps at corners
     for (let i = 1; i < count; i++) {
       const ya = d[i * 2 - 1], yb = d[i * 2 + 1]
       if (ya !== ya || yb !== yb) continue
@@ -208,7 +208,7 @@ export class WebGLRenderer implements Renderer {
     if (!this.lost) {
       this.gl.deleteBuffer(this.buf)
       this.gl.deleteProgram(this.prog)
-      this.gl.getExtension('WEBGL_lose_context')?.loseContext() // giải phóng context ngay
+      this.gl.getExtension('WEBGL_lose_context')?.loseContext() // release the context right away
     }
   }
 }

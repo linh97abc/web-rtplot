@@ -1,9 +1,9 @@
 /**
- * Cây min/max nhiều tầng (giống cách ScottPlot SignalPlot làm decimation).
- * Tầng 0 là dữ liệu gốc; tầng k gom FANOUT^k mẫu thành 1 cặp (min, max).
- * Truy vấn min/max trên đoạn [a, b) tốn O(FANOUT · log(n)) thay vì O(b - a),
- * nên dù có 10 triệu điểm, mỗi khung hình chỉ duyệt vài chục nghìn phần tử.
- * Bộ nhớ phụ ≈ 2n / (FANOUT - 1) số float.
+ * Multi-level min/max tree (like the decimation in ScottPlot SignalPlot).
+ * Level 0 is the original data; level k groups FANOUT^k samples into 1 (min, max) pair.
+ * A min/max query over [a, b) costs O(FANOUT · log(n)) instead of O(b - a),
+ * so even with 10 million points each frame visits only tens of thousands of elements.
+ * Extra memory ≈ 2n / (FANOUT - 1) floats.
  */
 const FANOUT = 8
 
@@ -22,7 +22,7 @@ export class MinMaxPyramid {
   private build() {
     let n = this.length
     if (n <= FANOUT) return
-    // tầng 1 lấy trực tiếp từ dữ liệu gốc
+    // level 1 is built directly from the original data
     let len = Math.ceil(n / FANOUT)
     let mn = new Float32Array(len)
     let mx = new Float32Array(len)
@@ -62,21 +62,21 @@ export class MinMaxPyramid {
     }
   }
 
-  /** min/max của data[a..b) — ghi vào out[0], out[1]. Trả về false nếu đoạn rỗng. */
+  /** min/max of data[a..b), written to out[0], out[1]. Returns false if the range is empty. */
   query(a: number, b: number, out: [number, number]): boolean {
     a = Math.max(0, a | 0)
     b = Math.min(this.length, b | 0)
     if (b <= a) return false
     this.lo = Infinity
     this.hi = -Infinity
-    let level = 0 // 0 = dữ liệu gốc, k = mins[k-1]
+    let level = 0 // 0 = original data, k = mins[k-1]
     const top = this.mins.length
     for (;;) {
       const scanAll = level === top || b - a < 2 * FANOUT
       const na = scanAll ? b : Math.ceil(a / FANOUT) * FANOUT
       const nb = scanAll ? b : Math.floor(b / FANOUT) * FANOUT
       if (!scanAll && na >= nb) {
-        // không có block nào nằm trọn — quét hết ở tầng hiện tại
+        // no block lies fully inside the range: scan the rest at the current level
         this.scan(level, a, b)
         break
       }
@@ -92,7 +92,7 @@ export class MinMaxPyramid {
     return this.lo <= this.hi
   }
 
-  // biến tạm, tránh cấp phát mảng trong vòng lặp nóng
+  // temporaries, to avoid allocating arrays in a hot loop
   private lo = Infinity
   private hi = -Infinity
 

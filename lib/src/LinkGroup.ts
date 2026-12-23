@@ -6,8 +6,8 @@ export interface LinkAxes {
 }
 
 /**
- * Liên kết nhiều plot để pan/zoom đồng thời (giống ScottPlot AxisLink).
- * Mặc định chỉ liên kết trục X — trường hợp phổ biến khi so sánh nhiều tín hiệu theo thời gian.
+ * Links plots so they pan/zoom together (like ScottPlot AxisLink).
+ * Links only the X axis by default, the common case when comparing signals over time.
  */
 export class LinkGroup {
   private members = new Map<Plot, { axes: { x: boolean; y: boolean }; off: () => void }>()
@@ -18,7 +18,7 @@ export class LinkGroup {
     const a = { x: axes.x ?? true, y: axes.y ?? false }
     const off = plot.onViewChange((st) => this.broadcast(plot, st))
     this.members.set(plot, { axes: a, off })
-    // đồng bộ ngay với thành viên đầu tiên
+    // sync with the first member right away
     const first = this.members.keys().next().value
     if (first && first !== plot) plot.applyState(first.getState(), a)
   }
@@ -42,7 +42,7 @@ export class LinkGroup {
     try {
       for (const [p, m] of this.members) {
         if (p === source) continue
-        // chỉ đồng bộ những trục mà cả 2 plot cùng liên kết
+        // only sync the axes that both plots have linked
         p.applyState(st, { x: m.axes.x && src.axes.x, y: m.axes.y && src.axes.y })
       }
     } finally {

@@ -12,9 +12,9 @@ const HX: Record<HAlign, string> = { left: '0', center: '-50%', right: '-100%' }
 const VY: Record<VAlign, string> = { top: '0', middle: '-50%', bottom: '-100%' }
 
 /**
- * Lớp chữ bằng phần tử HTML đặt chồng lên canvas (pointer-events: none).
- * Các <span> được dùng lại giữa các khung hình; chỉ cập nhật thuộc tính nào thay đổi,
- * vị trí đặt bằng CSS transform nên trình duyệt không phải tính lại layout.
+ * Text layer made of HTML elements placed over the canvas (pointer-events: none).
+ * The <span>s are reused between frames; only properties that changed are updated,
+ * and they are positioned with CSS transforms so the browser does not have to redo layout.
  */
 export class TextLayer {
   readonly root: HTMLDivElement
@@ -34,7 +34,7 @@ export class TextLayer {
     this.used = 0
   }
 
-  /** Đặt 1 dòng chữ tại (x, y) theo CSS pixel */
+  /** Place 1 line of text at (x, y) in CSS pixels */
   text(str: string, x: number, y: number, h: HAlign, v: VAlign, color: string, font: string, rotate = 0) {
     let s = this.slots[this.used]
     if (!s) {
@@ -63,7 +63,7 @@ export class TextLayer {
     }
   }
 
-  /** Ẩn các span không dùng tới trong khung hình này */
+  /** Hide the spans not used in this frame */
   end() {
     for (let i = this.used; i < this.slots.length; i++) {
       const s = this.slots[i]

@@ -1,34 +1,34 @@
 /**
- * Lớp vẽ trừu tượng. Mọi toạ độ là device pixel, gốc ở góc trên-trái canvas.
- * Có 2 bản cài đặt: WebGLRenderer (mặc định) và Canvas2DRenderer (dự phòng / so sánh).
- * Chữ không vẽ qua đây mà dùng phần tử HTML (xem TextLayer) để cả 2 backend giống nhau.
+ * Drawing abstraction. All coordinates are device pixels, with the origin at the top-left of the canvas.
+ * There are 2 implementations: WebGLRenderer (default) and Canvas2DRenderer (fallback / comparison).
+ * Text is not drawn here but with HTML elements (see TextLayer), so both backends look the same.
  */
 export interface Renderer {
   readonly kind: 'webgl' | 'canvas2d'
-  /** Gọi khi canvas đổi kích thước */
+  /** Called when the canvas size changes */
   resize(width: number, height: number): void
-  /** Bắt đầu khung hình: xoá toàn bộ bằng màu nền */
+  /** Start a frame: clear everything to the background color */
   begin(background: string): void
   fillRect(x: number, y: number, w: number, h: number, color: string): void
   /**
-   * Các đoạn thẳng rời nhau, mảng [x0, y0, x1, y1, ...], `count` = số đoạn.
-   * Dùng cho lưới, vạch chia, khung.
+   * Separate line segments, array [x0, y0, x1, y1, ...], `count` = number of segments.
+   * Used for the grid, tick marks and frame.
    */
   segments(data: Float32Array, count: number, color: string, width: number): void
-  /** Đường gấp khúc [x0, y0, x1, y1, ...], `count` = số điểm. NaN ở y → ngắt đường. */
+  /** Polyline [x0, y0, x1, y1, ...], `count` = number of points. NaN in y → break the line. */
   polyline(data: Float32Array, count: number, color: string, width: number): void
-  /** Nhiều hình chữ nhật [x, y, w, h, ...], `count` = số hình. */
+  /** Multiple rectangles [x, y, w, h, ...], `count` = number of rectangles. */
   rects(data: Float32Array, count: number, color: string): void
-  /** Chấm tròn tại các điểm [x, y, ...] */
+  /** Round dots at the points [x, y, ...] */
   dots(data: Float32Array, count: number, color: string, radius: number): void
-  /** Giới hạn vùng vẽ (null = bỏ giới hạn) */
+  /** Limit the drawing area (null = no limit) */
   clip(rect: { x: number; y: number; w: number; h: number } | null): void
-  /** Kết thúc khung hình */
+  /** End the frame */
   end(): void
   destroy(): void
 }
 
-/** Mảng Float32 tự lớn dần, dùng lại giữa các khung hình để tránh cấp phát */
+/** Growable Float32 array, reused between frames to avoid allocations */
 export class FloatBuffer {
   data: Float32Array
   length = 0
@@ -41,7 +41,7 @@ export class FloatBuffer {
     this.length = 0
   }
 
-  /** Đảm bảo còn chỗ cho thêm `n` số */
+  /** Make sure there is room for `n` more numbers */
   reserve(n: number) {
     if (this.length + n <= this.data.length) return
     let cap = this.data.length * 2
@@ -70,7 +70,7 @@ export class FloatBuffer {
   }
 }
 
-// ---- chuyển màu CSS → RGBA (0..1), có cache ----
+// ---- CSS color → RGBA (0..1), cached ----
 const colorCache = new Map<string, [number, number, number, number]>()
 let colorCtx: CanvasRenderingContext2D | null = null
 
@@ -78,7 +78,7 @@ export function parseColor(css: string): [number, number, number, number] {
   const hit = colorCache.get(css)
   if (hit) return hit
   let rgba: [number, number, number, number] = [0, 0, 0, 1]
-  // để trình duyệt chuẩn hoá mọi định dạng (tên màu, hsl, rgb...) về #rrggbb hoặc rgba(...)
+  // let the browser normalize every format (color names, hsl, rgb...) to #rrggbb or rgba(...)
   if (!colorCtx) colorCtx = document.createElement('canvas').getContext('2d')
   if (colorCtx) {
     colorCtx.fillStyle = '#000'

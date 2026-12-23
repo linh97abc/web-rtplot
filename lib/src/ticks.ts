@@ -1,4 +1,4 @@
-/** Tính các vạch chia "đẹp" (1, 2, 5 × 10^n) cho một khoảng giá trị. */
+/** Computes "nice" tick positions (1, 2, 5 × 10^n) for a range of values. */
 export function niceTicks(min: number, max: number, maxCount: number): { ticks: number[]; step: number } {
   const span = max - min
   if (!(span > 0) || !isFinite(span) || maxCount < 1) return { ticks: [], step: 0 }

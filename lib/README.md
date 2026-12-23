@@ -94,11 +94,6 @@ To change the theme at runtime, set `plot.theme = darkTheme` and call `plot.inva
 
 Relative imports in `src/` must include the `.js` extension (`./Plot.js`) so the build output works without a bundler.
 
-## Known limitations
-
-The "following paused" hint shown on streaming plots, the error messages and the source comments are currently in
-Vietnamese.
-
 ## Firefox on Linux
 
 If Firefox reports a higher fps than your display's refresh rate (for example 155 fps on a 60 Hz display) and the

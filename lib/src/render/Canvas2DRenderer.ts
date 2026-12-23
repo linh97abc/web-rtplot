@@ -1,6 +1,6 @@
 import type { Renderer } from './Renderer.js'
 
-/** Backend Canvas 2D — dự phòng khi không có WebGL, và để so sánh hiệu năng. */
+/** Canvas 2D backend: the fallback when WebGL is unavailable, also used to compare performance. */
 export class Canvas2DRenderer implements Renderer {
   readonly kind = 'canvas2d' as const
   private canvas: HTMLCanvasElement
@@ -9,7 +9,7 @@ export class Canvas2DRenderer implements Renderer {
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d', { alpha: false })
-    if (!ctx) throw new Error('Canvas 2D không khả dụng')
+    if (!ctx) throw new Error('Canvas 2D is not available')
     this.canvas = canvas
     this.ctx = ctx
   }

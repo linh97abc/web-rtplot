@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    /* ES module chạy thẳng trên trình duyệt, không cần bundler → import tương đối phải có đuôi .js */
+    /* ES modules that run directly in the browser without a bundler → relative imports need the .js extension */
     "target": "ES2022",
     "module": "nodenext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],

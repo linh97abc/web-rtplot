@@ -13,9 +13,9 @@ export interface PlotTheme {
   grid: string
   axis: string
   text: string
-  /** Font CSS (shorthand) cho nhãn trục, toạ độ con trỏ, trạng thái */
+  /** CSS font (shorthand) for axis labels, cursor coordinates and status text */
   font: string
-  /** Font CSS cho tiêu đề; mặc định '600 12px system-ui, sans-serif' */
+  /** CSS font for the title; default '600 12px system-ui, sans-serif' */
   titleFont?: string
 }
 
@@ -42,15 +42,15 @@ export interface PlotOptions {
   xLabel?: string
   yLabel?: string
   theme?: PlotTheme
-  /** Chế độ streaming: trục X luôn bám theo mẫu mới nhất, độ rộng cửa sổ = followWindow */
+  /** Streaming mode: the X axis always follows the newest sample, window width = followWindow */
   followWindow?: number
-  /** Khoảng đệm khi auto-scale Y (tỉ lệ so với biên độ) */
+  /** Padding when auto-scaling Y (as a fraction of the data range) */
   yPadding?: number
-  /** Backend vẽ. Mặc định 'webgl', tự lùi về 'canvas2d' nếu trình duyệt không hỗ trợ WebGL */
+  /** Drawing backend. Default 'webgl'; falls back to 'canvas2d' if the browser does not support WebGL */
   renderer?: RendererKind
 }
 
-/** Trạng thái trục — được truyền giữa các plot liên kết */
+/** Axis state, passed between linked plots */
 export interface AxisState {
   xMin: number
   xMax: number
@@ -69,13 +69,13 @@ type Region = 'plot' | 'xaxis' | 'yaxis' | 'none'
 const MARGIN = { left: 62, right: 24, top: 10, bottom: 34 }
 
 /**
- * Plot không phụ thuộc framework. Hình vẽ bằng WebGL (hoặc Canvas 2D), chữ bằng phần tử HTML.
+ * Framework-independent plot. Graphics are drawn with WebGL (or Canvas 2D), text with HTML elements.
  *
- * Chuột:
- *  - Lăn: zoom X  ·  Shift+lăn: zoom Y  ·  Ctrl+lăn: zoom cả hai
- *  - Lăn trên trục X / Y: chỉ zoom trục đó
- *  - Kéo trái: pan  ·  Kéo phải: zoom liên tục  ·  Kéo giữa hoặc Alt+kéo trái: zoom vùng chọn
- *  - Double-click: auto-scale (và bật lại follow khi streaming)
+ * Mouse:
+ *  - Wheel: zoom X  ·  Shift+wheel: zoom Y  ·  Ctrl+wheel: zoom both
+ *  - Wheel over the X / Y axis: zoom that axis only
+ *  - Left drag: pan  ·  Right drag: continuous zoom  ·  Middle drag or Alt+left drag: zoom to a selected box
+ *  - Double-click: auto-scale (and resume following when streaming)
  */
 export class Plot {
   readonly container: HTMLElement
@@ -96,34 +96,34 @@ export class Plot {
   xMax = 1
   yMin = -1
   yMax = 1
-  /** true → X tự khớp dữ liệu (tĩnh) hoặc bám mẫu mới nhất (streaming) */
+  /** true → X fits the data (static) or follows the newest sample (streaming) */
   autoX = true
-  /** true → Y tự khớp với dữ liệu đang nhìn thấy */
+  /** true → Y fits the data currently in view */
   autoY = true
-  /** > 0 → chế độ streaming */
+  /** > 0 → streaming mode */
   followWindow: number
 
-  /** Thống kê khung hình gần nhất */
+  /** Stats for the last frame */
   stats = { renderMs: 0, drawnPoints: 0, totalPoints: 0, fps: 0 }
   private fpsFrames = 0
   private fpsSince = 0
-  /** Thời điểm của khung hình đang vẽ (mốc của requestAnimationFrame) */
+  /** Time of the frame being drawn (requestAnimationFrame timestamp) */
   private frameTime = 0
 
   private dpr = 1
   private cssW = 0
   private cssH = 0
   private frameRequested = false
-  /** Trạng thái cuộn mượt ở chế độ streaming */
+  /** Smooth scrolling state in streaming mode */
   private follow = { x: NaN, rate: 0, lastNow: 0, target: NaN, targetNow: 0 }
-  /** true → lần auto-scale Y kế tiếp khớp chính xác (bỏ qua độ trễ chống rung) */
+  /** true → the next Y auto-scale fits exactly (skips the anti-jitter hysteresis) */
   private forceYFit = true
   private destroyed = false
   private resizeObs: ResizeObserver
   private listeners = new Set<ViewListener>()
   private renderListeners = new Set<() => void>()
 
-  // trạng thái chuột
+  // mouse state
   private drag: DragMode = null
   private dragRegion: Region = 'none'
   private dragStart = { x: 0, y: 0, xMin: 0, xMax: 0, yMin: 0, yMax: 0 }
@@ -140,7 +140,7 @@ export class Plot {
     this.yPadding = opts.yPadding ?? 0.05
 
     this.canvas = document.createElement('canvas')
-    // canvas đặt absolute để kích thước của nó không ảnh hưởng ngược tới container (tránh vòng lặp resize)
+    // the canvas is absolutely positioned so its size does not feed back into the container (avoids a resize loop)
     if (getComputedStyle(container).position === 'static') container.style.position = 'relative'
     Object.assign(this.canvas.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', touchAction: 'none', cursor: 'crosshair' })
     container.appendChild(this.canvas)
@@ -166,18 +166,18 @@ export class Plot {
         r.restoreCallback = () => this.invalidate()
         return r
       } catch (e) {
-        console.warn('[rtplot] WebGL không khả dụng, dùng Canvas 2D', e)
+        console.warn('[rtplot] WebGL is not available, using Canvas 2D', e)
       }
     }
     return new Canvas2DRenderer(this.canvas)
   }
 
-  /** Backend đang dùng thực tế */
+  /** The backend actually in use */
   get rendererKind(): RendererKind {
     return this.renderer.kind
   }
 
-  // ===================== API công khai =====================
+  // ===================== Public API =====================
 
   add<T extends Series>(s: T): T {
     this.series.push(s)
@@ -209,7 +209,7 @@ export class Plot {
     this.viewChanged()
   }
 
-  /** Auto-scale cả 2 trục (và bật lại follow ở chế độ streaming) */
+  /** Auto-scale both axes (and resume following in streaming mode) */
   autoScale() {
     this.autoX = true
     this.autoY = true
@@ -222,7 +222,7 @@ export class Plot {
     return { xMin: this.xMin, xMax: this.xMax, yMin: this.yMin, yMax: this.yMax, autoX: this.autoX, autoY: this.autoY, followWindow: this.followWindow }
   }
 
-  /** Áp trạng thái từ plot liên kết (không phát lại sự kiện) */
+  /** Apply the state of a linked plot (does not emit the event again) */
   applyState(s: AxisState, axes: { x: boolean; y: boolean }) {
     if (axes.x) {
       this.xMin = s.xMin
@@ -238,25 +238,25 @@ export class Plot {
     this.invalidate()
   }
 
-  /** Đăng ký nghe khi người dùng thay đổi vùng nhìn. Trả về hàm huỷ. */
+  /** Listen for view changes made by the user. Returns an unsubscribe function. */
   onViewChange(fn: ViewListener) {
     this.listeners.add(fn)
     return () => this.listeners.delete(fn)
   }
 
-  /** Gọi sau mỗi lần vẽ (dùng để cập nhật thống kê trên UI) */
+  /** Called after every draw (used to update stats in the UI) */
   onRender(fn: () => void) {
     this.renderListeners.add(fn)
     return () => this.renderListeners.delete(fn)
   }
 
-  /** Yêu cầu vẽ lại ở khung hình kế tiếp (gộp nhiều lần gọi thành 1 lần vẽ) */
+  /** Request a redraw on the next frame (multiple calls are merged into 1 draw) */
   invalidate() {
     if (this.frameRequested || this.destroyed) return
     this.frameRequested = true
     requestAnimationFrame((t) => {
-      // mốc thời gian của rAF bám theo vsync và không bị giảm độ chính xác như performance.now()
-      // trên Firefox → tốc độ cuộn đều hơn
+      // the rAF timestamp follows vsync and does not have the reduced precision of performance.now()
+      // on Firefox → steadier scrolling speed
       this.frameTime = t
       this.frameRequested = false
       if (!this.destroyed) this.render()
@@ -276,7 +276,7 @@ export class Plot {
     this.renderListeners.clear()
   }
 
-  // ===================== Vùng vẽ & chuyển đổi toạ độ =====================
+  // ===================== Drawing area & coordinate conversion =====================
 
   private get plotRect() {
     const d = this.dpr
@@ -306,7 +306,7 @@ export class Plot {
     }
   }
 
-  /** chuyển toạ độ chuột (CSS px trong canvas) sang dữ liệu */
+  /** convert mouse coordinates (CSS px within the canvas) to data coordinates */
   private cssToData(cx: number, cy: number) {
     const r = this.plotRect
     const px = cx * this.dpr, py = cy * this.dpr
@@ -364,8 +364,8 @@ export class Plot {
       if (lo <= hi && isFinite(lo) && isFinite(hi)) {
         const span = hi - lo || Math.abs(hi) || 1
         const cur = this.yMax - this.yMin
-        // Streaming: giữ nguyên trục Y nếu dữ liệu vẫn nằm gọn trong khung và chiếm > 50% chiều cao.
-        // Không có độ trễ này, mỗi đỉnh nhiễu trôi vào/ra cửa sổ làm cả đồ thị co giãn → nhấp nháy.
+        // Streaming: keep the Y axis as is while the data still fits in view and fills > 50% of the height.
+        // Without this hysteresis, every noise peak entering or leaving the window rescales the whole plot → flicker.
         const keep = this.followWindow > 0 && !this.forceYFit && cur > 0 &&
           lo >= this.yMin && hi <= this.yMax && span > cur * 0.5
         if (!keep) {
@@ -379,10 +379,10 @@ export class Plot {
   }
 
   /**
-   * Cuộn mượt khi streaming. Dữ liệu thường đến theo từng cụm (WebSocket, timer...) nên nếu
-   * mép phải nhảy thẳng tới mẫu mới nhất thì mỗi khung hình dịch một khoảng khác nhau → giật.
-   * Ở đây mép phải chạy đều theo tốc độ ước lượng của dữ liệu và được kéo dần về mẫu mới nhất.
-   * Vị trí còn được làm tròn theo lưới pixel để nét vẽ không bị nhoè/nhấp nháy giữa các khung.
+   * Smooth scrolling while streaming. Data usually arrives in bursts (WebSocket, timer...), so if the
+   * right edge jumped straight to the newest sample, each frame would shift by a different amount → stutter.
+   * Instead, the right edge moves steadily at the estimated data rate and is pulled gradually toward the newest sample.
+   * The position is also rounded to the pixel grid so lines do not blur or flicker between frames.
    */
   private updateFollow(target: number) {
     const f = this.follow
@@ -396,10 +396,10 @@ export class Plot {
       f.target = target
       f.targetNow = now
     }
-    const stalled = now - f.targetNow > 250 // dữ liệu ngừng đến (tạm dừng)
+    const stalled = now - f.targetNow > 250 // data stopped arriving (paused)
     let x: number
     if (!isFinite(f.x) || Math.abs(target - f.x) > win * 0.2) {
-      x = target // lệch quá xa (mới bắt đầu, đổi cửa sổ, dữ liệu reset) → nhảy thẳng
+      x = target // too far off (just started, window changed, data reset) → jump straight there
     } else if (stalled) {
       x = f.x + (target - f.x) * 0.3
       if (Math.abs(target - x) < win * 1e-6) x = target
@@ -409,13 +409,13 @@ export class Plot {
     }
     f.x = x
     f.lastNow = now
-    // làm tròn theo pixel
+    // round to whole pixels
     const pxW = win / Math.max(1, this.plotRect.width)
     this.xMin = Math.round((x - win) / pxW) * pxW
     this.xMax = this.xMin + win
   }
 
-  /** Đang cuộn liên tục (cần vẽ lại mỗi khung hình dù không có dữ liệu mới)? */
+  /** Is it scrolling continuously (needs a redraw every frame even without new data)? */
   private get animating() {
     const f = this.follow
     return this.autoX && this.followWindow > 0 && isFinite(f.x) && f.x !== f.target
@@ -427,7 +427,7 @@ export class Plot {
     for (const fn of this.listeners) fn(st, this)
   }
 
-  // ===================== Vẽ =====================
+  // ===================== Drawing =====================
 
   private handleResize() {
     const rect = this.container.getBoundingClientRect()
@@ -436,7 +436,7 @@ export class Plot {
     this.cssH = Math.max(1, Math.floor(rect.height))
     const w = Math.round(this.cssW * this.dpr), h = Math.round(this.cssH * this.dpr)
     this.renderer.resize(w, h)
-    // vẽ ngay (đồng bộ) để không bị nháy trắng khi kéo cửa sổ
+    // draw immediately (synchronously) to avoid a white flash while the window is being resized
     this.render()
   }
 
@@ -451,7 +451,7 @@ export class Plot {
     r.begin(th.background)
     r.fillRect(v.left, v.top, v.width, v.height, th.plotBackground)
 
-    // lưới
+    // grid
     const xt = niceTicks(v.xMin, v.xMax, Math.max(3, Math.floor(v.width / (90 * d))))
     const yt = niceTicks(v.yMin, v.yMax, Math.max(3, Math.floor(v.height / (32 * d))))
     const seg = this.segBuf
@@ -462,7 +462,7 @@ export class Plot {
     for (const py of ys) seg.push4(v.left, py, v.left + v.width, py)
     r.segments(seg.data, seg.length / 4, th.grid, 1)
 
-    // series (cắt trong vùng plot)
+    // series (clipped to the plot area)
     r.clip({ x: v.left, y: v.top, w: v.width, h: v.height })
     let drawn = 0, total = 0
     for (const s of this.series) {
@@ -473,7 +473,7 @@ export class Plot {
     }
     r.clip(null)
 
-    // khung + vạch chia
+    // frame + tick marks
     const L = v.left + 0.5 * d, T = v.top + 0.5 * d
     const R = v.left + v.width - 0.5 * d, B = v.top + v.height - 0.5 * d
     seg.reset()
@@ -486,7 +486,7 @@ export class Plot {
     r.segments(seg.data, seg.length / 4, th.axis, d)
     r.end()
 
-    // ---- chữ (HTML, toạ độ CSS px) ----
+    // ---- text (HTML, CSS px coordinates) ----
     const tl = this.textLayer
     const font = th.font
     tl.begin()
@@ -495,19 +495,19 @@ export class Plot {
     if (this.title) tl.text(this.title, (v.left + v.width / 2) / d, 6, 'center', 'top', th.text, th.titleFont ?? '600 12px system-ui, sans-serif')
     if (this.xLabel) tl.text(this.xLabel, (v.left + v.width / 2) / d, this.cssH - 4, 'center', 'bottom', th.text, font)
     if (this.yLabel) tl.text(this.yLabel, 12, (v.top + v.height / 2) / d, 'center', 'middle', th.text, font, -90)
-    // toạ độ con trỏ
+    // cursor coordinates
     if (this.mouse && this.regionAt(this.mouse.x, this.mouse.y) === 'plot') {
       const p = this.cssToData(this.mouse.x, this.mouse.y)
       const txt = `x=${formatTick(p.x, xt.step / 100)}  y=${formatTick(p.y, yt.step / 100)}`
       tl.text(txt, (v.left + v.width) / d - 6, v.top / d + 6, 'right', 'top', th.text, font)
     }
-    // trạng thái
+    // status
     if (this.followWindow > 0 && !this.autoX) {
-      tl.text('Đã dừng bám (double-click để tiếp tục)', v.left / d + 6, v.top / d + 6, 'left', 'top', '#e0a030', font)
+      tl.text('Following paused (double-click to resume)', v.left / d + 6, v.top / d + 6, 'left', 'top', '#e0a030', font)
     }
     tl.end()
 
-    // hình chữ nhật zoom vùng chọn
+    // box zoom rectangle
     if (this.drag === 'box') {
       const { x: x0, y: y0 } = this.dragStart, { x: x1, y: y1 } = this.dragCur
       Object.assign(this.boxEl.style, {
@@ -519,7 +519,7 @@ export class Plot {
     this.stats.drawnPoints = drawn
     this.stats.totalPoints = total
     this.stats.renderMs = performance.now() - t0
-    // fps chỉ có ý nghĩa khi đang cuộn liên tục (streaming)
+    // fps is only meaningful while scrolling continuously (streaming)
     if (!this.animating) {
       this.stats.fps = 0
       this.fpsFrames = 0
@@ -534,14 +534,14 @@ export class Plot {
     if (this.animating) this.invalidate()
   }
 
-  // ===================== Tương tác =====================
+  // ===================== Interaction =====================
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault()
     const { x: cx, y: cy } = this.localPos(e)
     const region = this.regionAt(cx, cy)
     if (region === 'none') return
-    // chuẩn hoá: chuột thường ~100/khấc, trackpad nhỏ hơn
+    // normalize: a mouse is usually ~100 per notch, a trackpad less
     const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
     const f = Math.exp(Math.max(-300, Math.min(300, delta)) * 0.0025) // >1 → zoom out
     let zx = false, zy = false
@@ -554,7 +554,7 @@ export class Plot {
     const p = this.cssToData(cx, cy)
     if (zx) {
       if (this.followWindow > 0 && this.autoX) {
-        // streaming: zoom X = đổi độ rộng cửa sổ, giữ mép phải bám dữ liệu mới
+        // streaming: zoom X = change the window width, with the right edge still following new data
         this.followWindow *= f
       } else {
         this.xMin = p.x - (p.x - this.xMin) * f
@@ -615,7 +615,7 @@ export class Plot {
       }
       this.viewChanged()
     } else if (this.drag === 'zoom') {
-      // kéo phải: sang phải/lên = zoom in
+      // right drag: right/up = zoom in
       const p = { x: s.xMin + ((s.x * d - r.left) / r.width) * (s.xMax - s.xMin), y: s.yMin + ((r.top + r.height - s.y * d) / r.height) * (s.yMax - s.yMin) }
       if (useX) {
         const fx = Math.exp(-dx * 0.005)
@@ -668,7 +668,7 @@ export class Plot {
   private onDblClick = (e: MouseEvent) => {
     const { x, y } = this.localPos(e)
     const region = this.regionAt(x, y)
-    // double-click trên trục chỉ auto-scale trục đó
+    // double-clicking an axis auto-scales that axis only
     if (region === 'xaxis') this.autoX = true
     else if (region === 'yaxis') this.autoY = true
     else {

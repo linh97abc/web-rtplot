@@ -1,10 +1,10 @@
 import { MinMaxPyramid } from './MinMaxPyramid.js'
 import { FloatBuffer, type Renderer } from './render/Renderer.js'
 
-/** Bộ đệm đỉnh dùng chung cho mọi series (vẽ tuần tự nên không xung đột) */
+/** Vertex buffer shared by all series (they draw one after another, so there is no conflict) */
 const scratch = new FloatBuffer(1 << 15)
 
-/** Thông tin vùng vẽ, mọi toạ độ pixel đều là device pixel (đã nhân devicePixelRatio). */
+/** Describes the drawing area. All pixel coordinates are device pixels (already multiplied by devicePixelRatio). */
 export interface View {
   xMin: number
   xMax: number
@@ -25,7 +25,7 @@ export interface SeriesStyle {
   color?: string
   lineWidth?: number
   visible?: boolean
-  /** Vẽ chấm tại từng mẫu khi zoom đủ sâu (mặc định: true) */
+  /** Draw a dot at each sample when zoomed in far enough (default: true) */
   markers?: boolean
 }
 
@@ -33,9 +33,9 @@ const PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b
 let paletteIndex = 0
 
 /**
- * Lớp nền cho mọi series dạng "mảng mẫu có x tăng dần".
- * Phần vẽ dùng decimation min/max theo từng cột pixel: dù có bao nhiêu điểm trong
- * khung nhìn thì số đỉnh vẽ ra tối đa ≈ 2 × chiều rộng (pixel) của plot.
+ * Base class for every series that is an array of samples with increasing x.
+ * Drawing uses min/max decimation at pixel resolution: however many points are in view,
+ * the number of vertices drawn is at most ≈ 2 × the plot width in pixels.
  */
 export abstract class IndexedSeries {
   name: string
@@ -43,9 +43,9 @@ export abstract class IndexedSeries {
   lineWidth: number
   markers: boolean
   private _visible: boolean
-  /** Plot gán callback này để được báo khi cần vẽ lại */
+  /** Callback set by Plot so it is told when a redraw is needed */
   onChange: (() => void) | null = null
-  /** Số đỉnh đã vẽ ở khung hình gần nhất (để thống kê) */
+  /** Number of vertices drawn in the last frame (for stats) */
   lastDrawnPoints = 0
 
   constructor(style: SeriesStyle = {}) {
@@ -69,19 +69,19 @@ export abstract class IndexedSeries {
     this.onChange?.()
   }
 
-  // ---- phần mà lớp con phải cung cấp ----
-  /** Chỉ số mẫu đầu tiên còn tồn tại (bao gồm) */
+  // ---- provided by subclasses ----
+  /** Index of the first sample still available (inclusive) */
   protected abstract firstIndex(): number
-  /** Chỉ số sau mẫu cuối cùng (không bao gồm) */
+  /** Index after the last sample (exclusive) */
   protected abstract endIndex(): number
   protected abstract xAt(i: number): number
   protected abstract yAt(i: number): number
-  /** Chỉ số nhỏ nhất i sao cho xAt(i) >= x (đã kẹp trong [first, end]) */
+  /** Smallest index i such that xAt(i) >= x (clamped to [first, end]) */
   protected abstract indexCeil(x: number): number
-  /** min/max của y trên [a, b) */
+  /** min/max of y over [a, b) */
   protected abstract minMax(a: number, b: number, out: [number, number]): boolean
 
-  /** Tổng số mẫu đang giữ */
+  /** Number of samples currently held */
   get count() {
     return this.endIndex() - this.firstIndex()
   }
@@ -95,7 +95,7 @@ export abstract class IndexedSeries {
   private tmp: [number, number] = [0, 0]
 
   getYRange(x0: number, x1: number): [number, number] | null {
-    // lấy thêm 1 mẫu mỗi bên: khi zoom sâu giữa 2 mẫu, đoạn nối vẫn nằm trong khung
+    // include 1 extra sample on each side: when zoomed in between 2 samples, the connecting line is still in view
     const a = Math.max(this.firstIndex(), this.indexCeil(x0) - 1)
     const b = Math.min(this.endIndex(), this.indexCeil(x1) + 1)
     if (!this.minMax(a, b, this.tmp)) return null
@@ -106,7 +106,7 @@ export abstract class IndexedSeries {
     this.lastDrawnPoints = 0
     const first = this.firstIndex(), end = this.endIndex()
     if (end <= first) return
-    // lấy thêm 1 mẫu mỗi bên để đường nối chạy ra tới mép
+    // include 1 extra sample on each side so the line runs all the way to the edge
     const i0 = Math.max(first, this.indexCeil(v.xMin) - 1)
     const i1 = Math.min(end, this.indexCeil(v.xMax) + 1)
     const n = i1 - i0
@@ -116,15 +116,15 @@ export abstract class IndexedSeries {
     buf.reset()
 
     if (n <= v.width * 2) {
-      // ---- ít điểm: vẽ trực tiếp từng mẫu ----
+      // ---- few points: draw every sample directly ----
       buf.reserve(n * 2)
       for (let i = i0; i < i1; i++) {
         const y = this.yAt(i)
-        buf.push2(v.xToPx(this.xAt(i)), y !== y ? NaN : clampY(v.yToPx(y))) // NaN → ngắt đường
+        buf.push2(v.xToPx(this.xAt(i)), y !== y ? NaN : clampY(v.yToPx(y))) // NaN → break the line
       }
       r.polyline(buf.data, n, this.color, this.lineWidth * v.dpr)
       this.lastDrawnPoints = n
-      // zoom đủ sâu (mỗi mẫu cách nhau > 6px) → vẽ chấm cho từng mẫu
+      // zoomed in far enough (samples more than 6px apart) → draw a dot at each sample
       const spanPx = v.xToPx(this.xAt(i1 - 1)) - v.xToPx(this.xAt(i0))
       if (this.markers && n > 1 && spanPx / (n - 1) > 6 * v.dpr) {
         let k = 0
@@ -140,19 +140,19 @@ export abstract class IndexedSeries {
       return
     }
 
-    // ---- nhiều điểm: gom mẫu thành nhóm, mỗi nhóm vẽ 1 thanh dọc từ min tới max ----
-    // Nhóm được chia theo CHỈ SỐ MẪU (căn theo bội số của binSize), không theo cột pixel.
-    // Nhờ vậy khi trục X trượt (streaming/pan) mỗi nhóm luôn chứa đúng những mẫu cũ,
-    // hình chỉ tịnh tiến chứ không bị "rung"/méo do ranh giới cột thay đổi mỗi khung hình.
-    // binSize là luỹ thừa của 2 để không đổi khi kích thước cửa sổ chỉ thay đổi nhẹ.
-    // Thanh được làm tròn theo pixel nên nét sắc, không nhoè/nhấp nháy giữa các khung hình.
+    // ---- many points: group samples into bins and draw 1 vertical bar from min to max per bin ----
+    // Bins are split by SAMPLE INDEX (aligned to multiples of binSize), not by pixel column.
+    // That way, when the X axis slides (streaming/pan), each bin always holds the same samples,
+    // so the picture only shifts and does not jitter or distort as column boundaries move every frame.
+    // binSize is a power of 2 so it stays the same when the window size changes only slightly.
+    // Bars are rounded to whole pixels, so they stay sharp and do not blur or flicker between frames.
     const out = this.tmp
     const samplesPerPx = n / Math.max(1, v.xToPx(this.xAt(i1 - 1)) - v.xToPx(this.xAt(i0)))
     const binSize = Math.max(1, 2 ** Math.floor(Math.log2(Math.max(1, samplesPerPx))))
     const w = Math.max(1, Math.round(this.lineWidth * v.dpr))
     const half = w / 2
     let count = 0
-    let prevTop = NaN, prevBot = NaN // toạ độ pixel của thanh trước
+    let prevTop = NaN, prevBot = NaN // pixel coordinates of the previous bar
     for (let b = Math.floor(i0 / binSize) * binSize; b < i1; b += binSize) {
       const a = Math.max(b, first)
       const e = Math.min(b + binSize, end)
@@ -160,7 +160,7 @@ export abstract class IndexedSeries {
       const x = Math.round(v.xToPx(this.xAt(a)) - half)
       let top = clampY(v.yToPx(out[1]))
       let bot = clampY(v.yToPx(out[0]))
-      // nối liền với thanh trước: kéo dài thanh tới mép gần nhất của thanh trước nếu bị hở
+      // connect to the previous bar: if there is a gap, extend this bar to the nearest edge of the previous one
       const curTop = top, curBot = bot
       if (prevTop === prevTop) {
         if (top > prevBot) top = prevBot
@@ -178,19 +178,19 @@ export abstract class IndexedSeries {
 }
 
 export interface SignalOptions extends SeriesStyle {
-  /** Dữ liệu y. Nên dùng Float32Array / Float64Array cho dữ liệu lớn */
+  /** The y data. Prefer Float32Array / Float64Array for large data */
   ys: ArrayLike<number>
-  /** Tần số lấy mẫu (mẫu/đơn vị x). Bỏ qua nếu truyền xs */
+  /** Sample rate (samples per x unit). Ignored if xs is given */
   sampleRate?: number
-  /** x của mẫu đầu tiên (khi dùng sampleRate) */
+  /** x of the first sample (when using sampleRate) */
   xOffset?: number
-  /** Mảng x tăng dần (cho dữ liệu lấy mẫu không đều) */
+  /** Increasing array of x values (for unevenly sampled data) */
   xs?: ArrayLike<number>
 }
 
 /**
- * Tín hiệu tĩnh, có thể hàng chục triệu điểm (tương tự ScottPlot Signal / SignalXY).
- * Tạo một MinMaxPyramid một lần, sau đó mỗi khung hình chỉ đọc vài nghìn giá trị.
+ * Static signal, up to tens of millions of points (similar to ScottPlot Signal / SignalXY).
+ * Builds a MinMaxPyramid once; after that each frame reads only a few thousand values.
  */
 export class SignalSeries extends IndexedSeries {
   readonly ys: ArrayLike<number>
@@ -205,7 +205,7 @@ export class SignalSeries extends IndexedSeries {
     this.xs = opts.xs ?? null
     this.sampleRate = opts.sampleRate ?? 1
     this.xOffset = opts.xOffset ?? 0
-    if (this.xs && this.xs.length !== this.ys.length) throw new Error('xs và ys phải cùng độ dài')
+    if (this.xs && this.xs.length !== this.ys.length) throw new Error('xs and ys must have the same length')
     this.pyramid = new MinMaxPyramid(this.ys)
   }
 
@@ -220,7 +220,7 @@ export class SignalSeries extends IndexedSeries {
       const i = Math.ceil((x - this.xOffset) * this.sampleRate - 1e-9)
       return i < 0 ? 0 : i > n ? n : i
     }
-    // tìm nhị phân
+    // binary search
     let lo = 0, hi = n
     const xs = this.xs
     while (lo < hi) {
@@ -237,22 +237,22 @@ export class SignalSeries extends IndexedSeries {
 }
 
 export interface StreamOptions extends SeriesStyle {
-  /** Số mẫu tối đa giữ trong bộ đệm vòng */
+  /** Maximum number of samples kept in the ring buffer */
   capacity: number
   sampleRate: number
   xOffset?: number
 }
 
 /**
- * Tín hiệu streaming với bộ đệm vòng cố định (tương tự ScottPlot DataStreamer/DataLogger).
- * push() rất rẻ, mẫu cũ bị ghi đè khi đầy. Plot tự vẽ lại ở khung hình kế tiếp.
+ * Streaming signal with a fixed-size ring buffer (similar to ScottPlot DataStreamer/DataLogger).
+ * push() is very cheap; the oldest samples are overwritten when full. Plot redraws on the next frame.
  */
 export class StreamSeries extends IndexedSeries {
   readonly capacity: number
   readonly sampleRate: number
   readonly xOffset: number
   private buf: Float32Array
-  /** Tổng số mẫu đã push từ đầu (chỉ số toàn cục) */
+  /** Total number of samples pushed so far (global index) */
   private total = 0
 
   constructor(opts: StreamOptions) {
@@ -285,7 +285,7 @@ export class StreamSeries extends IndexedSeries {
     this.notify()
   }
 
-  /** x của mẫu mới nhất */
+  /** x of the newest sample */
   get latestX() {
     return this.total > 0 ? this.xAt(this.total - 1) : this.xOffset
   }
@@ -305,7 +305,7 @@ export class StreamSeries extends IndexedSeries {
     if (b <= a) return false
     const cap = this.capacity, buf = this.buf
     let lo = Infinity, hi = -Infinity
-    // duyệt theo 2 đoạn liên tục của bộ đệm vòng
+    // walk the ring buffer as 2 contiguous segments
     let s = a % cap
     let remaining = b - a
     while (remaining > 0) {

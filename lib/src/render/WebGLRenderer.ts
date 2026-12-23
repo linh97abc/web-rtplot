@@ -1,4 +1,4 @@
-import { FloatBuffer, parseColor, type Renderer } from './Renderer'
+import { FloatBuffer, parseColor, type Renderer } from './Renderer.js'
 
 const VS = `
 attribute vec2 a_pos;

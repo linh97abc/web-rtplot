@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, markRaw } from 'vue'
-import { Plot, darkTheme, lightTheme, type LinkGroup, type Series, type LinkAxes, type RendererKind, type PlotTheme } from '../rtplot'
+import { Plot, darkTheme, lightTheme, type LinkGroup, type Series, type LinkAxes, type RendererKind, type PlotTheme } from 'rtplot'
 import Icon from './Icon.vue'
 
 // cùng font với giao diện (Inter, đóng gói trong main.ts) → chữ trên plot giống nhau ở mọi trình duyệt

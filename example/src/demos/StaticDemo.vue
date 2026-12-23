@@ -2,7 +2,7 @@
 import { markRaw, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import PlotView from '../components/PlotView.vue'
 import Icon from '../components/Icon.vue'
-import { LinkGroup, SignalSeries, type Series, type RendererKind } from '../rtplot'
+import { LinkGroup, SignalSeries, type Series, type RendererKind } from 'rtplot'
 
 const props = defineProps<{ dark: boolean; renderer: RendererKind }>()
 

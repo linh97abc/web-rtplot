@@ -2,7 +2,7 @@
 import { markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PlotView from '../components/PlotView.vue'
 import Icon from '../components/Icon.vue'
-import { LinkGroup, StreamSeries, type RendererKind } from '../rtplot'
+import { LinkGroup, StreamSeries, type RendererKind } from 'rtplot'
 import { inTauri, startRustStream, stopRustStream } from './rustSource'
 
 const props = defineProps<{ dark: boolean; renderer: RendererKind }>()

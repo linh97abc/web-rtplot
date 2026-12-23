@@ -1,5 +1,5 @@
-import { MinMaxPyramid } from './MinMaxPyramid'
-import { FloatBuffer, type Renderer } from './render/Renderer'
+import { MinMaxPyramid } from './MinMaxPyramid.js'
+import { FloatBuffer, type Renderer } from './render/Renderer.js'
 
 /** Bộ đệm đỉnh dùng chung cho mọi series (vẽ tuần tự nên không xung đột) */
 const scratch = new FloatBuffer(1 << 15)

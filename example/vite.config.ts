@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
@@ -7,6 +8,11 @@ const host = process.env.TAURI_DEV_HOST
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  resolve: {
+    // trỏ thẳng vào mã nguồn của lib: sửa lib là hot reload ngay, không cần build lib trước
+    // (project khác không cần dòng này, chỉ cần cài package rtplot)
+    alias: { rtplot: fileURLToPath(new URL('../lib/src/index.ts', import.meta.url)) },
+  },
   // giữ log lỗi Rust của Tauri trên terminal
   clearScreen: false,
   server: {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, watchEffect } from 'vue'
-import type { RendererKind } from './rtplot'
+import type { RendererKind } from 'rtplot'
 import StreamDemo from './demos/StreamDemo.vue'
 import StaticDemo from './demos/StaticDemo.vue'
 

@@ -1,4 +1,4 @@
-import type { Plot, AxisState } from './Plot'
+import type { Plot, AxisState } from './Plot.js'
 
 export interface LinkAxes {
   x?: boolean

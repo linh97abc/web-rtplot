@@ -1,4 +1,4 @@
-import type { Renderer } from './Renderer'
+import type { Renderer } from './Renderer.js'
 
 /** Backend Canvas 2D — dự phòng khi không có WebGL, và để so sánh hiệu năng. */
 export class Canvas2DRenderer implements Renderer {

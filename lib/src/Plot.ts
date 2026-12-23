@@ -1,9 +1,9 @@
-import { niceTicks, formatTick } from './ticks'
-import type { Series, View } from './series'
-import { FloatBuffer, type Renderer } from './render/Renderer'
-import { WebGLRenderer } from './render/WebGLRenderer'
-import { Canvas2DRenderer } from './render/Canvas2DRenderer'
-import { TextLayer } from './render/TextLayer'
+import { niceTicks, formatTick } from './ticks.js'
+import type { Series, View } from './series.js'
+import { FloatBuffer, type Renderer } from './render/Renderer.js'
+import { WebGLRenderer } from './render/WebGLRenderer.js'
+import { Canvas2DRenderer } from './render/Canvas2DRenderer.js'
+import { TextLayer } from './render/TextLayer.js'
 
 export type RendererKind = 'webgl' | 'canvas2d'
 

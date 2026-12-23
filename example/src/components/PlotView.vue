@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref, shallowRef, watch, markRaw } from 'vue
 import { Plot, darkTheme, lightTheme, type LinkGroup, type Series, type LinkAxes, type RendererKind, type PlotTheme } from 'rtplot'
 import Icon from './Icon.vue'
 
-// cùng font với giao diện (Inter, đóng gói trong main.ts) → chữ trên plot giống nhau ở mọi trình duyệt
+// same font as the UI (Inter, bundled in main.ts) → plot text looks the same in every browser
 const FONT_FAMILY = "'Inter Variable', system-ui, sans-serif"
 const themeFor = (dark: boolean): PlotTheme => ({
   ...(dark ? darkTheme : lightTheme),
@@ -17,12 +17,12 @@ const props = withDefaults(
     title?: string
     xLabel?: string
     yLabel?: string
-    /** > 0: chế độ streaming, trục X bám theo dữ liệu mới nhất */
+    /** > 0: streaming mode, the X axis follows the newest data */
     followWindow?: number
     dark?: boolean
     link?: LinkGroup
     linkAxes?: LinkAxes
-    /** Backend vẽ; đổi giá trị cần tạo lại component (dùng :key) */
+    /** Drawing backend; changing it requires recreating the component (use :key) */
     renderer?: RendererKind
   }>(),
   { title: '', xLabel: '', yLabel: '', followWindow: 0, dark: false, renderer: 'webgl' },
@@ -30,7 +30,7 @@ const props = withDefaults(
 
 const host = ref<HTMLDivElement>()
 const plot = shallowRef<Plot>()
-// bản sao trạng thái ẩn/hiện để legend phản ứng (series gốc không reactive để giữ hiệu năng)
+// copy of the show/hide state so the legend is reactive (the series themselves are not, for performance)
 const visible = ref<boolean[]>([])
 const stats = ref({ renderMs: 0, drawnPoints: 0, totalPoints: 0, fps: 0 })
 
@@ -70,7 +70,7 @@ onMounted(() => {
   plot.value = p
   sync(props.series)
   props.link?.add(p, props.linkAxes)
-  // cập nhật thống kê tối đa 4 lần/giây để không làm Vue re-render mỗi khung hình
+  // update stats at most 4 times per second so Vue does not re-render every frame
   statTimer = window.setInterval(() => (stats.value = { ...p.stats }), 250)
 })
 

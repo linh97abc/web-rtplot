@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-// font đóng gói cùng app (không phụ thuộc font hệ thống) → chữ giống nhau trên Chrome, Firefox, WebKitGTK
+// font bundled with the app (no dependency on system fonts) → same text in Chrome, Firefox and WebKitGTK
 import '@fontsource-variable/inter'
 import './style.css'
 import App from './App.vue'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Icon SVG inline, thay cho ký tự Unicode (⏸ ▶ ↻ ⤢): những ký tự đó thường không có trong font chính
- * nên mỗi trình duyệt lấy từ một font dự phòng khác nhau (emoji màu, nét đơn, hoặc ô vuông).
+ * Inline SVG icons instead of Unicode characters (⏸ ▶ ↻ ⤢): the main font usually lacks those characters,
+ * so each browser takes them from a different fallback font (color emoji, thin outline, or an empty box).
  */
 defineProps<{ name: 'play' | 'pause' | 'refresh' | 'fit' }>()
 </script>

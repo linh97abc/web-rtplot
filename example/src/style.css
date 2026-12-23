@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 :root {
-  /* Inter được đóng gói trong main.ts; system-ui chỉ là dự phòng khi font chưa tải xong */
+  /* Inter is bundled in main.ts; system-ui is only a fallback until the font has loaded */
   --font: 'Inter Variable', system-ui, sans-serif;
   --accent: #1f77b4;
 }
@@ -13,9 +13,9 @@ body {
 body.dark { background: #121215; color: #c8c8d0; }
 
 /*
- * Nút, ô chọn và checkbox: tắt giao diện gốc của engine (appearance: none) rồi tự vẽ,
- * để Chrome (Blink), Firefox (Gecko) và Tauri/Linux (WebKitGTK, theo GTK theme) trông giống nhau.
- * Lưu ý: danh sách sổ xuống của <select> khi mở vẫn do hệ điều hành/engine vẽ.
+ * Buttons, selects and checkboxes: turn off the engine's native look (appearance: none) and draw our own,
+ * so Chrome (Blink), Firefox (Gecko) and Tauri/Linux (WebKitGTK, which follows the GTK theme) look the same.
+ * Note: the open <select> dropdown list is still drawn by the OS/engine.
  */
 button, select {
   appearance: none;

@@ -1,10 +1,10 @@
 //! Backend Rust cho demo rtplot.
 //!
-//! Mô phỏng một thiết bị thu dữ liệu: một luồng nền sinh 5 kênh tín hiệu ở tần số lấy mẫu cho trước
-//! và đẩy sang giao diện qua `tauri::ipc::Channel` dưới dạng byte thô (f32 little-endian).
-//! Truyền nhị phân tránh được chi phí JSON, nên vài trăm nghìn mẫu/giây vẫn nhẹ.
+//! Simulates a data acquisition device: a background thread generates 5 signal channels at a given sample rate
+//! and sends them to the UI through `tauri::ipc::Channel` as raw bytes (f32 little-endian).
+//! Binary transfer avoids the cost of JSON, so even several hundred thousand samples/s stays light.
 //!
-//! Bố cục mỗi gói: `n` mẫu của kênh 0, rồi `n` mẫu của kênh 1, ... (tổng `n * CHANNELS` số f32).
+//! Packet layout: `n` samples of channel 0, then `n` samples of channel 1, ... (`n * CHANNELS` f32 values in total).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -14,7 +14,7 @@ use tauri::State;
 
 const CHANNELS: usize = 5;
 
-/// Cờ dừng của luồng đang chạy (nếu có)
+/// Stop flag of the running thread (if any)
 #[derive(Default)]
 struct StreamState(Mutex<Option<Arc<AtomicBool>>>);
 
@@ -26,7 +26,7 @@ impl StreamState {
     }
 }
 
-/// Bắt đầu stream. `start_index` = chỉ số mẫu bắt đầu, để tiếp tục liền mạch sau khi tạm dừng.
+/// Start streaming. `start_index` = index of the first sample, to continue seamlessly after a pause.
 #[tauri::command]
 fn start_stream(sample_rate: u32, start_index: u64, on_data: Channel<Response>, state: State<'_, StreamState>) {
     state.stop_current();
@@ -41,7 +41,7 @@ fn stop_stream(state: State<'_, StreamState>) {
     state.stop_current();
 }
 
-/// Bộ sinh số ngẫu nhiên xorshift — đủ cho nhiễu giả lập, không cần thêm crate
+/// Xorshift random number generator: good enough for simulated noise, no extra crate needed
 struct XorShift(u64);
 impl XorShift {
     fn next(&mut self) -> f64 {
@@ -62,7 +62,7 @@ fn generate(sr: f64, start_index: u64, ch: Channel<Response>, stop: Arc<AtomicBo
 
     while !stop.load(Ordering::Relaxed) {
         let due = start_index + (t0.elapsed().as_secs_f64() * sr) as u64;
-        let n = (due.saturating_sub(produced)).min(sr as u64) as usize; // tối đa 1 giây/gói
+        let n = (due.saturating_sub(produced)).min(sr as u64) as usize; // at most 1 second per packet
         if n > 0 {
             data.clear();
             data.resize(n * CHANNELS, 0.0);
@@ -78,7 +78,7 @@ fn generate(sr: f64, start_index: u64, ch: Channel<Response>, stop: Arc<AtomicBo
             }
             let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
             if ch.send(Response::new(bytes)).is_err() {
-                break; // cửa sổ đã đóng / channel bị huỷ
+                break; // the window was closed / the channel was dropped
             }
             produced += n as u64;
         }

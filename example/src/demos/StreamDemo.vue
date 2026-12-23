@@ -11,12 +11,12 @@ const sampleRate = ref(10_000)
 const running = ref(true)
 const linked = ref(true)
 const windowSec = 5
-/** Nguồn dữ liệu: giả lập bằng JS, hoặc backend Rust khi chạy trong app Tauri */
+/** Data source: simulated in JS, or the Rust backend when running in the Tauri app */
 const source = ref<'js' | 'rust'>(inTauri ? 'rust' : 'js')
 
-// ---- tạo series (không reactive) ----
+// ---- create series (not reactive) ----
 function makeSeries(sr: number) {
-  const cap = sr * 60 // giữ 60 giây gần nhất
+  const cap = sr * 60 // keep the last 60 seconds
   const mk = (name: string, color: string) => markRaw(new StreamSeries({ name, color, capacity: cap, sampleRate: sr }))
   return {
     top: [mk('3 Hz sine + noise', '#1f77b4'), mk('7 Hz sine', '#ff7f0e'), mk('1 Hz square wave', '#2ca02c')],
@@ -25,7 +25,7 @@ function makeSeries(sr: number) {
 }
 const series = ref(makeSeries(sampleRate.value))
 
-// ---- bộ phát dữ liệu giả lập ----
+// ---- simulated data generator ----
 let t0 = performance.now()
 let produced = 0
 let walk = 0
@@ -36,7 +36,7 @@ function generate() {
   if (!running.value || source.value !== 'js') return
   const sr = sampleRate.value
   const due = Math.floor(((performance.now() - t0) / 1000) * sr)
-  const n = Math.min(due - produced, sr) // tối đa 1 giây/lần
+  const n = Math.min(due - produced, sr) // at most 1 second per call
   if (n <= 0) return
   const a = new Float32Array(n), b = new Float32Array(n), c = new Float32Array(n)
   const d = new Float32Array(n), e = new Float32Array(n)
@@ -63,7 +63,7 @@ function resetGenerator() {
   walk = 0
 }
 
-// ---- nguồn Rust (Tauri) ----
+// ---- Rust source (Tauri) ----
 function onRustChunk(ch: Float32Array[], n: number) {
   const s = series.value
   s.top[0].push(ch[0]); s.top[1].push(ch[1]); s.top[2].push(ch[2])
@@ -71,7 +71,7 @@ function onRustChunk(ch: Float32Array[], n: number) {
   produced += n
 }
 const rustError = ref('')
-/** Bật/tắt luồng Rust cho khớp với trạng thái hiện tại */
+/** Start/stop the Rust stream to match the current state */
 async function syncRust() {
   if (!inTauri) return
   try {
@@ -84,7 +84,7 @@ async function syncRust() {
 }
 
 watch(running, (r) => {
-  // tiếp tục từ chỗ dừng (không nhảy cóc thời gian)
+  // continue from where it stopped (no jump in time)
   if (r) t0 = performance.now() - (produced / sampleRate.value) * 1000
   syncRust()
 })
@@ -96,7 +96,7 @@ watch(sampleRate, async (sr) => {
   series.value = makeSeries(sr)
   resetGenerator()
   syncRust()
-  await nextTick() // chờ PlotView được tạo lại rồi liên kết lại
+  await nextTick() // wait for PlotView to be recreated, then link again
   applyLink()
 })
 
@@ -106,7 +106,7 @@ onMounted(() => {
   syncRust()
   timer = window.setInterval(generate, 10)
   rateTimer = window.setInterval(() => {
-    rate.value = (produced - lastProduced) * 5 * 5 // 5 kênh, 5 lần/giây
+    rate.value = (produced - lastProduced) * 5 * 5 // 5 channels, 5 times per second
     lastProduced = produced
   }, 200)
 })
@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
   clearInterval(rateTimer)
 })
 
-// ---- liên kết trục X ----
+// ---- X axis linking ----
 const link = new LinkGroup()
 const topView = ref<InstanceType<typeof PlotView>>()
 const bottomView = ref<InstanceType<typeof PlotView>>()
@@ -129,7 +129,7 @@ function applyLink() {
 }
 onMounted(applyLink)
 watch(() => props.renderer, async () => {
-  await nextTick() // PlotView được tạo lại với backend mới → liên kết lại
+  await nextTick() // PlotView is recreated with the new backend → link again
   applyLink()
 })
 watch(linked, applyLink)

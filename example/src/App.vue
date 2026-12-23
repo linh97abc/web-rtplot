@@ -6,7 +6,7 @@ import StaticDemo from './demos/StaticDemo.vue'
 
 const tab = ref<'stream' | 'static'>('stream')
 const dark = ref(false)
-// chọn backend vẽ; có thể đặt sẵn qua URL: ?renderer=canvas2d
+// choose the drawing backend; can be preset in the URL: ?renderer=canvas2d
 const renderer = ref<RendererKind>(new URLSearchParams(location.search).get('renderer') === 'canvas2d' ? 'canvas2d' : 'webgl')
 watch(renderer, (r) => {
   const u = new URL(location.href)
@@ -34,7 +34,7 @@ watchEffect(() => document.body.classList.toggle('dark', dark.value))
       <label class="theme-dark"><input v-model="dark" type="checkbox" /> Dark mode</label>
     </header>
     <main>
-      <!-- KeepAlive: chuyển tab không mất dữ liệu đã tạo -->
+      <!-- KeepAlive: switching tabs keeps the generated data -->
       <KeepAlive>
         <StreamDemo v-if="tab === 'stream'" :dark="dark" :renderer="renderer" />
         <StaticDemo v-else :dark="dark" :renderer="renderer" />

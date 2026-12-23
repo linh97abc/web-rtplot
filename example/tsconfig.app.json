@@ -4,7 +4,7 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "types": ["vite/client"],
     "allowArbitraryExtensions": true,
-    /* khớp với alias trong vite.config.ts */
+    /* matches the alias in vite.config.ts */
     "paths": { "rtplot": ["../lib/src/index.ts"] },
 
     /* Linting */

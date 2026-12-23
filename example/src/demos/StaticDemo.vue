@@ -12,9 +12,9 @@ const linkY = ref(false)
 const busy = ref(false)
 const buildInfo = ref('')
 
-const SR = 1000 // 1 kHz → 5 triệu điểm ≈ 83 phút dữ liệu
+const SR = 1000 // 1 kHz → 5 million points ≈ 83 minutes of data
 
-// bộ sinh số ngẫu nhiên có seed để dữ liệu lặp lại được
+// seeded random number generator so the data is reproducible
 function rng(seed: number) {
   return () => {
     seed = (seed * 1664525 + 1013904223) >>> 0
@@ -22,11 +22,11 @@ function rng(seed: number) {
   }
 }
 
-/** Tín hiệu có chi tiết ở nhiều thang thời gian: xu hướng chậm + dao động + nhiễu + gai hiếm */
+/** Signal with detail at many time scales: slow trend + oscillation + noise + rare spikes */
 function makeSignal(n: number, seed: number, freqs: number[]) {
   const r = rng(seed)
   const y = new Float32Array(n)
-  // dao động sin bằng phép quay (nhanh hơn gọi Math.sin hàng chục triệu lần)
+  // sine oscillation by rotation (faster than calling Math.sin tens of millions of times)
   const m = freqs.length
   const c = new Float64Array(m), s = new Float64Array(m), cs = new Float64Array(m), sn = new Float64Array(m)
   for (let k = 0; k < m; k++) {
@@ -45,7 +45,7 @@ function makeSignal(n: number, seed: number, freqs: number[]) {
     }
     drift += (r() - 0.5) * 0.01
     v += drift + (r() - 0.5) * 0.3
-    if (r() < 2e-6) v += (r() - 0.5) * 12 // gai hiếm — chỉ thấy rõ khi zoom
+    if (r() < 2e-6) v += (r() - 0.5) * 12 // rare spikes, only clearly visible when zoomed in
     y[i] = v
   }
   return y
@@ -60,7 +60,7 @@ async function build() {
   buildInfo.value = ''
   top.value = middle.value = bottom.value = []
   await nextTick()
-  await new Promise((r) => setTimeout(r, 30)) // cho UI kịp hiện "Generating data…"
+  await new Promise((r) => setTimeout(r, 30)) // give the UI time to show "Generating data…"
   const n = pointsPerSeries.value
   const t0 = performance.now()
 
@@ -77,7 +77,7 @@ async function build() {
     sig('Voltage', '#9467bd', 5, [0.001, 0.05, 120]),
   ]
 
-  // SignalXY: lấy mẫu không đều (x tăng dần nhưng bước ngẫu nhiên)
+  // SignalXY: uneven sampling (x increases, but with random steps)
   const nXY = Math.floor(n / 2)
   const xs = new Float64Array(nXY)
   const r = rng(9)
@@ -96,7 +96,7 @@ async function build() {
   applyLink()
 }
 
-// ---- liên kết ----
+// ---- linking ----
 const link = new LinkGroup()
 const v1 = ref<InstanceType<typeof PlotView>>()
 const v2 = ref<InstanceType<typeof PlotView>>()

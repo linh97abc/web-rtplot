@@ -19,7 +19,7 @@ function makeSeries(sr: number) {
   const cap = sr * 60 // giữ 60 giây gần nhất
   const mk = (name: string, color: string) => markRaw(new StreamSeries({ name, color, capacity: cap, sampleRate: sr }))
   return {
-    top: [mk('sin 3 Hz + nhiễu', '#1f77b4'), mk('sin 7 Hz', '#ff7f0e'), mk('xung vuông 1 Hz', '#2ca02c')],
+    top: [mk('3 Hz sine + noise', '#1f77b4'), mk('7 Hz sine', '#ff7f0e'), mk('1 Hz square wave', '#2ca02c')],
     bottom: [mk('chirp', '#d62728'), mk('random walk', '#9467bd')],
   }
 }
@@ -138,9 +138,9 @@ watch(linked, applyLink)
 <template>
   <div class="demo">
     <div class="toolbar">
-      <button @click="running = !running"><Icon :name="running ? 'pause' : 'play'" />{{ running ? 'Tạm dừng' : 'Chạy' }}</button>
+      <button @click="running = !running"><Icon :name="running ? 'pause' : 'play'" />{{ running ? 'Pause' : 'Run' }}</button>
       <label>
-        Tần số lấy mẫu
+        Sample rate
         <select v-model.number="sampleRate">
           <option :value="1000">1 kHz</option>
           <option :value="10000">10 kHz</option>
@@ -149,19 +149,19 @@ watch(linked, applyLink)
         </select>
       </label>
       <label>
-        Nguồn dữ liệu
-        <select v-model="source" :title="inTauri ? '' : 'Chỉ có khi chạy trong app Tauri (npm run tauri dev)'">
-          <option value="js">JS giả lập</option>
-          <option value="rust" :disabled="!inTauri">Rust (Tauri){{ inTauri ? '' : ' — cần app Tauri' }}</option>
+        Data source
+        <select v-model="source" :title="inTauri ? '' : 'Only available in the Tauri app (npm run tauri dev)'">
+          <option value="js">Simulated (JS)</option>
+          <option value="rust" :disabled="!inTauri">Rust (Tauri){{ inTauri ? '' : ' — needs the Tauri app' }}</option>
         </select>
       </label>
-      <label><input v-model="linked" type="checkbox" /> Liên kết trục X</label>
-      <span class="muted">{{ rate.toLocaleString('en-US') }} mẫu/giây (5 kênh)</span>
-      <span v-if="rustError" class="error">Lỗi Rust: {{ rustError }}</span>
+      <label><input v-model="linked" type="checkbox" /> Link X axes</label>
+      <span class="muted">{{ rate.toLocaleString('en-US') }} samples/s (5 channels)</span>
+      <span v-if="rustError" class="error">Rust error: {{ rustError }}</span>
     </div>
     <p class="hint">
-      Lăn chuột: đổi độ rộng cửa sổ thời gian · <b>Shift + lăn</b> hoặc lăn trên trục Y: zoom dọc (vẫn đang chạy) ·
-      Kéo trái: pan (kéo ngang sẽ dừng bám, kéo dọc thì không) · Double-click: auto-scale và bám lại
+      Wheel: change the time window · <b>Shift + wheel</b> or wheel over the Y axis: zoom vertically (keeps running) ·
+      Left drag: pan (horizontal drag stops following, vertical drag does not) · Double-click: auto-scale and resume following
     </p>
     <div class="plots">
       <PlotView
@@ -171,9 +171,9 @@ watch(linked, applyLink)
         :series="series.top"
         :follow-window="windowSec"
         :dark="dark"
-        title="Kênh 1–3"
-        x-label="Thời gian (s)"
-        y-label="Biên độ"
+        title="Channels 1–3"
+        x-label="Time (s)"
+        y-label="Amplitude"
       />
       <PlotView
         ref="bottomView"
@@ -182,8 +182,8 @@ watch(linked, applyLink)
         :series="series.bottom"
         :follow-window="windowSec"
         :dark="dark"
-        title="Kênh 4–5"
-        x-label="Thời gian (s)"
+        title="Channels 4–5"
+        x-label="Time (s)"
       />
     </div>
   </div>

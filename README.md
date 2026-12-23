@@ -8,7 +8,7 @@ This repo has two parts, set up as npm workspaces:
 | Folder | Contents |
 |---|---|
 | [`lib/`](lib/README.md) | The `rtplot` library: plain TypeScript, independent of Vue and Tauri, usable in any web project |
-| `example/` | A Vite + Vue 3 demo that runs in the browser or as a Tauri desktop app (its UI is in Vietnamese) |
+| `example/` | A Vite + Vue 3 demo that runs in the browser or as a Tauri desktop app |
 
 To install and use the library in your own project, see [lib/README.md](lib/README.md).
 

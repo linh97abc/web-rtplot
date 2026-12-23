@@ -21,17 +21,17 @@ watchEffect(() => document.body.classList.toggle('dark', dark.value))
     <header>
       <strong>rtplot</strong>
       <nav>
-        <button :class="{ active: tab === 'stream' }" @click="tab = 'stream'">Streaming realtime</button>
-        <button :class="{ active: tab === 'static' }" @click="tab = 'static'">Dữ liệu tĩnh hàng triệu điểm</button>
+        <button :class="{ active: tab === 'stream' }" @click="tab = 'stream'">Realtime streaming</button>
+        <button :class="{ active: tab === 'static' }" @click="tab = 'static'">Static data, millions of points</button>
       </nav>
       <label class="theme">
-        Vẽ bằng
+        Renderer
         <select v-model="renderer">
           <option value="webgl">WebGL</option>
           <option value="canvas2d">Canvas 2D</option>
         </select>
       </label>
-      <label class="theme-dark"><input v-model="dark" type="checkbox" /> Giao diện tối</label>
+      <label class="theme-dark"><input v-model="dark" type="checkbox" /> Dark mode</label>
     </header>
     <main>
       <!-- KeepAlive: chuyển tab không mất dữ liệu đã tạo -->

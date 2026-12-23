@@ -60,7 +60,7 @@ async function build() {
   buildInfo.value = ''
   top.value = middle.value = bottom.value = []
   await nextTick()
-  await new Promise((r) => setTimeout(r, 30)) // cho UI kịp hiện "Đang tạo..."
+  await new Promise((r) => setTimeout(r, 30)) // cho UI kịp hiện "Generating data…"
   const n = pointsPerSeries.value
   const t0 = performance.now()
 
@@ -68,13 +68,13 @@ async function build() {
     markRaw(new SignalSeries({ name, color, ys: makeSignal(n, seed, freqs), sampleRate: SR }))
 
   top.value = [
-    sig('Cảm biến A', '#1f77b4', 1, [0.01, 0.5, 13]),
-    sig('Cảm biến B', '#ff7f0e', 2, [0.003, 1.7, 50]),
-    sig('Cảm biến C', '#2ca02c', 3, [0.02, 0.2, 7]),
+    sig('Sensor A', '#1f77b4', 1, [0.01, 0.5, 13]),
+    sig('Sensor B', '#ff7f0e', 2, [0.003, 1.7, 50]),
+    sig('Sensor C', '#2ca02c', 3, [0.02, 0.2, 7]),
   ]
   middle.value = [
-    sig('Dòng điện', '#d62728', 4, [0.005, 2, 60]),
-    sig('Điện áp', '#9467bd', 5, [0.001, 0.05, 120]),
+    sig('Current', '#d62728', 4, [0.005, 2, 60]),
+    sig('Voltage', '#9467bd', 5, [0.001, 0.05, 120]),
   ]
 
   // SignalXY: lấy mẫu không đều (x tăng dần nhưng bước ngẫu nhiên)
@@ -87,10 +87,10 @@ async function build() {
     xs[i] = x
   }
   const ys = makeSignal(nXY, 6, [0.004, 0.3, 9])
-  bottom.value = [markRaw(new SignalSeries({ name: 'Lấy mẫu không đều (XY)', color: '#17becf', xs, ys }))]
+  bottom.value = [markRaw(new SignalSeries({ name: 'Uneven sampling (XY)', color: '#17becf', xs, ys }))]
 
   const total = n * 5 + nXY
-  buildInfo.value = `Đã tạo ${total.toLocaleString('en-US')} điểm trong ${((performance.now() - t0) / 1000).toFixed(2)} s`
+  buildInfo.value = `Generated ${total.toLocaleString('en-US')} points in ${((performance.now() - t0) / 1000).toFixed(2)} s`
   busy.value = false
   await nextTick()
   applyLink()
@@ -120,27 +120,27 @@ onMounted(build)
   <div class="demo">
     <div class="toolbar">
       <label>
-        Số điểm mỗi tín hiệu
+        Points per signal
         <select v-model.number="pointsPerSeries" :disabled="busy">
-          <option :value="100_000">100 nghìn</option>
-          <option :value="1_000_000">1 triệu</option>
-          <option :value="5_000_000">5 triệu</option>
-          <option :value="10_000_000">10 triệu</option>
+          <option :value="100_000">100 thousand</option>
+          <option :value="1_000_000">1 million</option>
+          <option :value="5_000_000">5 million</option>
+          <option :value="10_000_000">10 million</option>
         </select>
       </label>
-      <button :disabled="busy" @click="build"><Icon name="refresh" /> Tạo lại dữ liệu</button>
-      <label><input v-model="linkX" type="checkbox" /> Liên kết trục X</label>
-      <label><input v-model="linkY" type="checkbox" /> Liên kết trục Y</label>
-      <span class="muted">{{ busy ? 'Đang tạo dữ liệu…' : buildInfo }}</span>
+      <button :disabled="busy" @click="build"><Icon name="refresh" /> Regenerate data</button>
+      <label><input v-model="linkX" type="checkbox" /> Link X axes</label>
+      <label><input v-model="linkY" type="checkbox" /> Link Y axes</label>
+      <span class="muted">{{ busy ? 'Generating data…' : buildInfo }}</span>
     </div>
     <p class="hint">
-      Lăn chuột: zoom X · Shift + lăn: zoom Y · Ctrl + lăn: zoom cả hai · Kéo trái: pan · Kéo phải: zoom ·
-      Alt + kéo / kéo chuột giữa: zoom vùng chọn · Double-click: auto-scale · Click tên tín hiệu để ẩn/hiện
+      Wheel: zoom X · Shift + wheel: zoom Y · Ctrl + wheel: zoom both · Left drag: pan · Right drag: zoom ·
+      Alt + drag / middle drag: box zoom · Double-click: auto-scale · Click a signal name to show/hide it
     </p>
     <div class="plots">
-      <PlotView ref="v1" :key="'1' + renderer" :renderer="renderer" :series="top" :dark="dark" title="3 tín hiệu trên 1 plot" y-label="Giá trị" />
-      <PlotView ref="v2" :key="'2' + renderer" :renderer="renderer" :series="middle" :dark="dark" title="2 tín hiệu" />
-      <PlotView ref="v3" :key="'3' + renderer" :renderer="renderer" :series="bottom" :dark="dark" title="SignalXY" x-label="Thời gian (s)" />
+      <PlotView ref="v1" :key="'1' + renderer" :renderer="renderer" :series="top" :dark="dark" title="3 signals on 1 plot" y-label="Value" />
+      <PlotView ref="v2" :key="'2' + renderer" :renderer="renderer" :series="middle" :dark="dark" title="2 signals" />
+      <PlotView ref="v3" :key="'3' + renderer" :renderer="renderer" :series="bottom" :dark="dark" title="SignalXY" x-label="Time (s)" />
     </div>
   </div>
 </template>

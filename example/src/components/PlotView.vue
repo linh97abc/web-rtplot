@@ -105,7 +105,7 @@ const fmt = (n: number) => n.toLocaleString('en-US')
         :key="i"
         class="item"
         :class="{ off: !visible[i] }"
-        :title="visible[i] ? 'Ẩn tín hiệu' : 'Hiện tín hiệu'"
+        :title="visible[i] ? 'Hide signal' : 'Show signal'"
         @click="toggle(i)"
       >
         <span class="swatch" :style="{ background: s.color }" />
@@ -115,7 +115,7 @@ const fmt = (n: number) => n.toLocaleString('en-US')
       <button class="item" title="Auto-scale (double-click)" @click="plot?.autoScale()"><Icon name="fit" /> Auto</button>
       <span class="stats">
         {{ plot?.rendererKind === 'webgl' ? 'WebGL' : 'Canvas 2D' }} ·
-        {{ fmt(stats.drawnPoints) }} / {{ fmt(stats.totalPoints) }} điểm · {{ stats.renderMs.toFixed(1) }} ms<template v-if="stats.fps > 0"> · {{ stats.fps.toFixed(0) }} fps</template>
+        {{ fmt(stats.drawnPoints) }} / {{ fmt(stats.totalPoints) }} points · {{ stats.renderMs.toFixed(1) }} ms<template v-if="stats.fps > 0"> · {{ stats.fps.toFixed(0) }} fps</template>
       </span>
     </div>
     <div ref="host" class="host" />

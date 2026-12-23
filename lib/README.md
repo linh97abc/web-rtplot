@@ -1,52 +1,54 @@
 # rtplot
 
-Thư viện vẽ đồ thị kiểu ScottPlot cho web: tín hiệu tĩnh hàng triệu điểm và dữ liệu streaming realtime.
-Vẽ bằng WebGL (tự lùi về Canvas 2D), không phụ thuộc thư viện nào, dùng được với JS thuần, Vue, React, Svelte…
+ScottPlot-style plotting for the web: static signals with millions of points and realtime streaming data.
+It renders with WebGL (falling back to Canvas 2D), has no dependencies, and works with plain JS, Vue, React,
+Svelte and others.
 
-## Cài đặt
+## Installation
 
-Package chưa đăng lên npm. Đóng gói từ repo rồi cài file `.tgz` vào project của bạn:
+The package is not on npm yet. Pack it from the repo, then install the `.tgz` file in your project:
 
 ```bash
-# trong repo web-rtplot
+# in the web-rtplot repo
 npm install
-npm pack -w lib                          # build và tạo rtplot-0.1.0.tgz
+npm pack -w lib                          # builds and creates rtplot-0.1.0.tgz
 
-# trong project của bạn
-npm install /đường/dẫn/rtplot-0.1.0.tgz
+# in your project
+npm install /path/to/rtplot-0.1.0.tgz
 ```
 
-Khi muốn vừa sửa lib vừa dùng ở project khác, cài thẳng thư mục: `npm install /đường/dẫn/web-rtplot/lib`,
-rồi chạy `npm run dev -w lib` trong repo web-rtplot để `dist/` được build lại mỗi khi sửa mã.
+To work on the library while using it in another project, install the folder instead:
+`npm install /path/to/web-rtplot/lib`. Then run `npm run dev -w lib` in the web-rtplot repo to rebuild `dist/`
+whenever the source changes.
 
-## Dùng nhanh
+## Quick start
 
-Phần tử chứa plot cần có chiều cao (plot tự co giãn theo nó).
+The element that holds the plot needs a height; the plot resizes with it.
 
 ```ts
 import { Plot, SignalSeries, StreamSeries, LinkGroup } from 'rtplot'
 
-// tĩnh, hàng triệu điểm
-const p1 = new Plot(div1, { title: 'Tĩnh' })
+// static data, millions of points
+const p1 = new Plot(div1, { title: 'Static' })
 p1.add(new SignalSeries({ name: 'A', ys: float32Array, sampleRate: 1000 }))
 p1.add(new SignalSeries({ name: 'XY', xs: sortedXs, ys }))
 p1.autoScale()
 
 // streaming
-const p2 = new Plot(div2, { followWindow: 5 })           // cửa sổ 5 giây bám dữ liệu mới
+const p2 = new Plot(div2, { followWindow: 5 })           // 5-second window that follows new data
 const s = p2.add(new StreamSeries({ name: 'ch1', capacity: 600_000, sampleRate: 10_000 }))
-s.push(chunk)                                            // tự vẽ lại ở khung hình kế tiếp
+s.push(chunk)                                            // redraws on the next frame
 
-// liên kết
+// linked axes
 const link = new LinkGroup()
 link.add(p1, { x: true })
 link.add(p2, { x: true })
 
-s.visible = false                                        // ẩn/hiện
-p1.destroy()                                             // gỡ khỏi trang, giải phóng tài nguyên
+s.visible = false                                        // show/hide a series
+p1.destroy()                                             // remove from the page and free resources
 ```
 
-Không dùng bundler: `dist/` là ES module chuẩn, trình duyệt nạp trực tiếp được.
+Without a bundler: `dist/` contains standard ES modules that browsers can load directly.
 
 ```html
 <script type="module">
@@ -54,50 +56,56 @@ Không dùng bundler: `dist/` là ES module chuẩn, trình duyệt nạp trực
 </script>
 ```
 
-### Trong Vue, React, Svelte…
+### In Vue, React, Svelte and others
 
-Tạo `Plot` khi component đã mount, gọi `plot.destroy()` khi unmount. Đừng đưa `Plot` hay series vào state
-reactive (Vue: bọc bằng `markRaw`), nếu không mỗi lần đọc mẫu sẽ đi qua proxy và rất chậm.
-Ví dụ đầy đủ cho Vue, có legend và thống kê: `example/src/components/PlotView.vue` trong repo.
+Create the `Plot` once the component has mounted and call `plot.destroy()` when it unmounts. Keep `Plot` and series
+objects out of reactive state (in Vue, wrap them in `markRaw`); otherwise every sample read goes through a proxy,
+which is very slow. For a complete Vue example with a legend and stats, see `example/src/components/PlotView.vue`
+in the repo.
 
-## Tuỳ chọn của `Plot`
+## `Plot` options
 
-| Tuỳ chọn | Ý nghĩa |
+| Option | Meaning |
 |---|---|
-| `title`, `xLabel`, `yLabel` | Tiêu đề và nhãn trục |
-| `theme` | `lightTheme` (mặc định), `darkTheme`, hoặc `PlotTheme` tự tạo (màu, font) |
-| `followWindow` | > 0: chế độ streaming, trục X bám dữ liệu mới nhất với độ rộng này |
-| `yPadding` | Khoảng đệm khi auto-scale Y, tỉ lệ so với biên độ (mặc định 0.05) |
-| `renderer` | `'webgl'` (mặc định, tự lùi về Canvas 2D nếu không hỗ trợ) hoặc `'canvas2d'` |
+| `title`, `xLabel`, `yLabel` | Title and axis labels |
+| `theme` | `lightTheme` (default), `darkTheme`, or your own `PlotTheme` (colors, fonts) |
+| `followWindow` | > 0 enables streaming mode: the X axis follows the newest data with a window of this width |
+| `yPadding` | Padding when auto-scaling Y, as a fraction of the data range (default 0.05) |
+| `renderer` | `'webgl'` (default, falls back to Canvas 2D if unsupported) or `'canvas2d'` |
 
-Đổi theme lúc đang chạy: gán `plot.theme = darkTheme` rồi gọi `plot.invalidate()`.
+To change the theme at runtime, set `plot.theme = darkTheme` and call `plot.invalidate()`.
 
-## Chuột
+## Mouse controls
 
-- Lăn: zoom X (streaming: đổi độ rộng cửa sổ) · Shift+lăn: zoom Y · Ctrl+lăn: zoom cả hai
-- Lăn trên trục X/Y: chỉ zoom trục đó
-- Kéo trái: pan · Kéo phải: zoom liên tục · Alt+kéo / kéo chuột giữa: zoom vùng chọn
-- Double-click: auto-scale (streaming: bám lại dữ liệu mới); double-click trên trục: chỉ trục đó
+- Wheel: zoom X (streaming: change the window width) · Shift+wheel: zoom Y · Ctrl+wheel: zoom both
+- Wheel over the X or Y axis: zoom that axis only
+- Left drag: pan · Right drag: continuous zoom · Alt+drag or middle drag: zoom to a selected box
+- Double-click: auto-scale (streaming: follow new data again); double-click an axis: that axis only
 
-## Mã nguồn
+## Source layout
 
-| File | Vai trò |
+| File | Purpose |
 |---|---|
-| `src/Plot.ts` | Plot: trục, lưới, pan/zoom, auto-scale, chế độ streaming (follow, cuộn mượt), xử lý resize/HiDPI |
-| `src/render/` | Backend vẽ: `WebGLRenderer`, `Canvas2DRenderer`; `TextLayer` vẽ chữ bằng phần tử HTML chồng lên canvas |
-| `src/series.ts` | `SignalSeries` (tĩnh, đều hoặc XY không đều), `StreamSeries` (ring buffer realtime) |
-| `src/MinMaxPyramid.ts` | Cây min/max nhiều tầng → truy vấn min/max một đoạn trong O(log n) |
-| `src/LinkGroup.ts` | Liên kết nhiều plot để zoom/pan đồng thời (trục X và/hoặc Y) |
+| `src/Plot.ts` | Plot: axes, grid, pan/zoom, auto-scale, streaming mode (follow, smooth scrolling), resize and HiDPI handling |
+| `src/render/` | Drawing backends `WebGLRenderer` and `Canvas2DRenderer`; `TextLayer` draws text as HTML elements over the canvas |
+| `src/series.ts` | `SignalSeries` (static; evenly sampled or uneven XY) and `StreamSeries` (realtime ring buffer) |
+| `src/MinMaxPyramid.ts` | Multi-level min/max tree: O(log n) min/max queries over a range |
+| `src/LinkGroup.ts` | Links plots so they zoom and pan together (X and/or Y axis) |
 
-Import tương đối trong `src/` phải ghi đuôi `.js` (`./Plot.js`) để bản build chạy được không cần bundler.
+Relative imports in `src/` must include the `.js` extension (`./Plot.js`) so the build output works without a bundler.
 
-## Lưu ý Firefox trên Linux
+## Known limitations
 
-Nếu Firefox hiện fps cao hơn tần số quét màn hình (ví dụ 155 fps trên màn 60 Hz) và hình bị rung/xé
-khi streaming thì Firefox đang không đồng bộ vsync — không phải lỗi của thư viện. Trong `about:config`:
-đặt `layout.frame_rate` = tần số quét màn hình; nếu vẫn bị, bật `gfx.webrender.all` (X11: thêm
-`gfx.x11-egl.force-enabled`) rồi khởi động lại.
+The "following paused" hint shown on streaming plots, the error messages and the source comments are currently in
+Vietnamese.
 
-## Giấy phép
+## Firefox on Linux
+
+If Firefox reports a higher fps than your display's refresh rate (for example 155 fps on a 60 Hz display) and the
+plot shakes or tears while streaming, Firefox is not syncing to vsync. This is not a bug in the library. In
+`about:config`, set `layout.frame_rate` to your display's refresh rate. If that doesn't help, enable
+`gfx.webrender.all` (on X11, also `gfx.x11-egl.force-enabled`) and restart Firefox.
+
+## License
 
 [MIT](LICENSE)

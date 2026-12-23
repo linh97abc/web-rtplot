@@ -1,15 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, markRaw } from 'vue'
-import { Plot, darkTheme, lightTheme, type LinkGroup, type Series, type LinkAxes, type RendererKind, type PlotTheme } from 'rtplot'
+import { Plot, type LinkGroup, type Series, type LinkAxes, type RendererKind } from 'rtplot'
+import { themeFor } from '../theme'
 import Icon from './Icon.vue'
-
-// same font as the UI (Inter, bundled in main.ts) → plot text looks the same in every browser
-const FONT_FAMILY = "'Inter Variable', system-ui, sans-serif"
-const themeFor = (dark: boolean): PlotTheme => ({
-  ...(dark ? darkTheme : lightTheme),
-  font: `11px ${FONT_FAMILY}`,
-  titleFont: `600 12px ${FONT_FAMILY}`,
-})
 
 const props = withDefaults(
   defineProps<{

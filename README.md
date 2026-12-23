@@ -1,7 +1,8 @@
 # rtplot: ScottPlot-style plotting for the web
 
-rtplot draws static signals with millions of points and realtime streaming data. It renders with WebGL,
-falls back to Canvas 2D, and has no dependencies.
+rtplot draws static signals with millions of points, realtime streaming data and the usual chart types: scatter, bar,
+histogram, heatmap, contour, box plot, pie, candlestick and more. It renders with WebGL, falls back to Canvas 2D,
+and has no dependencies.
 
 This repo has two parts, set up as npm workspaces:
 
@@ -21,6 +22,7 @@ npm install
 npm run dev            # demo in the browser; edits to lib/src hot reload
 npm run build          # build the library (lib/dist), then the demo (example/dist)
 npm run build:lib      # build the library only
+npm test -w lib        # build the library and run its tests
 npm pack -w lib        # pack the library into a .tgz you can install in another project
 ```
 
@@ -31,6 +33,7 @@ The demo imports `'rtplot'` like any other project would, but `example/vite.conf
 |---|---|
 | `src/components/PlotView.vue` | Vue wrapper: legend that toggles signals, auto-scale button, stats |
 | `src/demos/*` | Streaming and static data demos |
+| `src/gallery/items/*` | Gallery tab: one file per example, picked up automatically |
 | `src-tauri/` | Rust side of the desktop app |
 
 Use the selector in the top-right corner of the demo (or `?renderer=canvas2d` in the URL) to switch between

@@ -1,35 +1,27 @@
 # Roadmap
 
-Chart types that ScottPlot 5 has and rtplot does not have yet. The
-[ScottPlot 5 cookbook](https://scottplot.net/cookbook/5.0/) shows what they look like.
+## What every version has to keep
 
-## Based on a polar axis
-
-`PolarAxis` comes first, the others draw on top of it.
-
-- [ ] **Polar axis**: circles and spokes with labels, rotation, clockwise or counterclockwise, conversion between
-  (angle, radius) and x/y
-- [ ] **Radar**: one or more series, filled, straight or round grid lines, spoke and radial tick labels
-- [ ] **Phasor**: arrows from the center, with labels
-- [ ] **Coxcomb**: slices of equal angle whose radius shows the value
-
-## Other axis systems
-
-- [ ] **Smith chart**: resistance and reactance circles, conversion between impedance and x/y
-- [ ] **Triangular axis**: three-part compositions, with ticks and titles on each edge, reversible direction
-
-## Independent
-
-- [ ] **Radial gauge**: concentric rings; order, start angle, angular range, labels, background rings
-- [ ] **Vector field**: arrows on a grid, colored by length with a colormap
-- [ ] **Scale bar**: length of one or both axes shown in a corner, in place of the axes
-
-## What can be reused
-
-- Round shapes: `SquareUnits` in `lib/src/axes/` keeps both axes at the same scale; `Pie` stays round without it.
-- Rings and slices: `Sector` and `Arc` in `lib/src/charts/area/shapes.ts`.
-- Arrows: `Arrow` and `drawArrowHead` in `lib/src/plottables/LineSegment.ts`.
-- Colors: `Colormap` and `ColorBar` in `lib/src/charts/area/`.
-- Plots without axes: the `frameless` option of `Plot`.
+The core of rtplot is realtime streaming and signals with millions of points, as in the first two tabs of the demo.
+New chart types must not slow it down: the work per frame depends on the size of the plot in pixels, not on the number
+of samples. `lib/test/core-performance.test.mjs` checks this. New types should build on `BasePlottable` and leave
+`lib/src/signals/`, `lib/src/render/`, `Plot.ts` and `scene.ts` alone.
 
 Each new type should come with an example in `example/src/gallery/items/` and tests in `lib/test/`.
+
+## Chart types from ScottPlot 5
+
+The [ScottPlot 5 cookbook](https://scottplot.net/cookbook/5.0/) shows what they look like.
+
+- [x] **Polar axis** (`PolarAxis`), with **radar** (`Radar`), **phasor** (`Phasor`) and **coxcomb** (`Coxcomb`)
+- [x] **Smith chart** (`SmithChart`)
+- [x] **Triangular axis** (`TriangularAxis`)
+- [x] **Radial gauge** (`RadialGauge`)
+- [x] **Vector field** (`VectorField`)
+- [x] **Scale bar** (`ScaleBar`)
+
+## Known limits
+
+- `VectorField` is smooth with 100,000 arrows changing in every frame on WebGL, but only up to a few thousand on Canvas 2D.
+- The grid of `SmithChart` has fixed values and does not get finer when zooming in.
+- `PolarAxis` leaves room for its labels based on the size on screen, so a much smaller export can cut them off.

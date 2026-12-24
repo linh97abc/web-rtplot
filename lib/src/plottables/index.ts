@@ -15,6 +15,8 @@ export { Annotation, Callout, TextBox, TextLabel, Tooltip } from './TextLabel.js
 export type { AnnotationOptions, CalloutOptions, TextBoxStyle, TextLabelOptions, TooltipOptions } from './TextLabel.js'
 export { Legend } from './Legend.js'
 export type { LegendOptions } from './Legend.js'
+export { ScaleBar, siFormat } from './ScaleBar.js'
+export type { ScaleBarOptions } from './ScaleBar.js'
 export { dashOf, Markup, withAlpha } from './style.js'
 export type { Alignment, Draggable, LinePattern, MarkupStyle } from './style.js'
 export { drawMarkers, MARKER_SHAPES } from '../render/markers.js'

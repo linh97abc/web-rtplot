@@ -1,7 +1,7 @@
 # rtplot: ScottPlot-style plotting for the web
 
 rtplot draws static signals with millions of points, realtime streaming data and the usual chart types: scatter, bar,
-histogram, heatmap, contour, box plot, pie, candlestick and more. It renders with WebGL, falls back to Canvas 2D,
+histogram, heatmap, contour, box plot, pie, candlestick, radar, Smith chart and more. It renders with WebGL, falls back to Canvas 2D,
 and has no dependencies.
 
 This repo has two parts, set up as npm workspaces:
@@ -12,7 +12,7 @@ This repo has two parts, set up as npm workspaces:
 | `example/` | A Vite + Vue 3 demo that runs in the browser or as a Tauri desktop app |
 
 To install and use the library in your own project, see [lib/README.md](lib/README.md).
-Chart types that are still missing compared with ScottPlot are listed in [ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](ROADMAP.md) lists the chart types taken over from ScottPlot, and what every version has to keep.
 
 ## Development
 

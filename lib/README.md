@@ -72,9 +72,10 @@ each of these with its source code.
 |---|---|
 | Signals | `SignalSeries` (static, editable with `update()`, also vertical), `StreamSeries` (ring buffer, scroll or wipe view), `DataLogger` (growing data, one timestamp per sample) |
 | Scatter | `Scatter` (points in any order; lines, steps, smooth curves, markers, fills), `Marker` |
-| Marks and text | `HorizontalLine`, `VerticalLine`, `HorizontalSpan`, `VerticalSpan`, `Crosshair`, `LineSegment`, `Arrow`, `Bracket`, `TextLabel`, `Annotation`, `Callout`, `Tooltip`, `Legend` |
+| Marks and text | `HorizontalLine`, `VerticalLine`, `HorizontalSpan`, `VerticalSpan`, `Crosshair`, `LineSegment`, `Arrow`, `Bracket`, `TextLabel`, `Annotation`, `Callout`, `Tooltip`, `Legend`, `ScaleBar` |
 | Statistics | `BarPlot`, `groupedBars`, `stackedBars`, `HistogramPlot`, `BoxPlot`, `PopulationPlot`, `ErrorBars`, `LollipopPlot`, `KdePlot`, `RegressionLine` |
-| Areas and matrices | `FillY`, `stackedAreas`, `Heatmap`, `ColorBar`, `ContourLines`, `Pie`, `ImageRect` |
+| Areas and matrices | `FillY`, `stackedAreas`, `Heatmap`, `ColorBar`, `ContourLines`, `VectorField`, `Pie`, `RadialGauge`, `ImageRect` |
+| Polar and special axes | `PolarAxis`, `Radar`, `Phasor`, `Coxcomb`, `SmithChart`, `TriangularAxis`; place other items on the axes with their `toXY()` |
 | Financial | `CandlestickSeries`, `OhlcSeries`, `movingAverage`, `bollingerBands` |
 | Functions and shapes | `FunctionPlot`, `Rectangle`, `Ellipse`, `Circle`, `Polygon`, `Arc`, `Sector` |
 | Several plots | `Multiplot` (grid or free layout, shared axes, draggable dividers), `LinkGroup` |
